@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { FiMessageSquare, FiX } from "react-icons/fi";
 
 const CHAT_NAME_KEY = "portfolio-community-chat-name";
+const CHAT_FALLBACK_KEY = "portfolio-community-chat-fallback";
 
 const formatTimeAgo = (value) => {
   const timestamp = new Date(value).getTime();
@@ -16,6 +17,19 @@ const formatTimeAgo = (value) => {
   if (diffHours < 24) return `${diffHours}h ago`;
 
   return `${Math.floor(diffHours / 24)}d ago`;
+};
+
+const readFallbackMessages = () => {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(CHAT_FALLBACK_KEY) || "[]");
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+const writeFallbackMessages = (messages) => {
+  localStorage.setItem(CHAT_FALLBACK_KEY, JSON.stringify(messages));
 };
 
 const CommunityChat = ({ open, onClose }) => {
@@ -54,7 +68,13 @@ const CommunityChat = ({ open, onClose }) => {
       const data = await response.json();
       setMessages(data.messages || []);
     } catch (fetchError) {
-      setError(fetchError.message);
+      const fallbackMessages = readFallbackMessages();
+      setMessages(fallbackMessages);
+      setError(
+        fallbackMessages.length
+          ? ""
+          : `${fetchError.message} Local fallback is ready.`
+      );
     }
   };
 
@@ -98,7 +118,17 @@ const CommunityChat = ({ open, onClose }) => {
       setMessages(data.messages || []);
       setMessage("");
     } catch (fetchError) {
-      setError(fetchError.message);
+      const fallbackMessage = {
+        id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+        name,
+        message: nextMessage,
+        createdAt: new Date().toISOString(),
+      };
+      const fallbackMessages = [...readFallbackMessages(), fallbackMessage];
+      writeFallbackMessages(fallbackMessages);
+      setMessages(fallbackMessages);
+      setMessage("");
+      setError(`${fetchError.message} Saved locally on this device.`);
     } finally {
       setLoading(false);
       messageInputRef.current?.focus();

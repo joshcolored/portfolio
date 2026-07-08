@@ -97,7 +97,7 @@ const TypingTest = ({ open, onClose }) => {
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-50 grid place-items-center bg-[rgb(0_0_0_/_58%)] px-4 backdrop-blur-[3px]"
+          className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-[rgb(0_0_0_/_58%)] p-3 backdrop-blur-[3px] sm:px-4"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -112,13 +112,13 @@ const TypingTest = ({ open, onClose }) => {
             ref={panelRef}
             tabIndex={-1}
             onClick={() => inputRef.current?.focus()}
-            className="relative w-full max-w-3xl rounded-2xl border border-white/10 bg-black/45 px-5 py-8 text-center shadow-[0_40px_120px_-30px_rgb(0_0_0_/_80%)] outline-none md:px-10"
+            className="relative max-h-[calc(100dvh-1.5rem)] w-full max-w-3xl overflow-y-auto rounded-2xl border border-white/10 bg-black/45 px-3 py-5 text-center shadow-[0_40px_120px_-30px_rgb(0_0_0_/_80%)] outline-none sm:px-5 sm:py-8 md:px-10"
             initial={{ opacity: 0, scale: 0.95, y: 18 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 10 }}
             transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
           >
-        <div className="mb-10 flex justify-center gap-10">
+        <div className="mb-7 flex justify-center gap-6 sm:mb-10 sm:gap-10">
           <Stat label="wpm" value={stats.wpm} />
           <Stat label="accuracy" value={`${stats.accuracy}%`} />
           <Stat label="left" value={stats.remaining} />
@@ -126,7 +126,7 @@ const TypingTest = ({ open, onClose }) => {
 
         <div
           aria-label={promptText}
-          className="mx-auto flex max-w-2xl flex-wrap justify-center gap-x-3 gap-y-2 font-['Geist_Mono',ui-monospace,monospace] text-xl leading-9 tracking-[-0.03em] text-white sm:text-2xl md:text-3xl"
+          className="mx-auto flex max-w-2xl flex-wrap justify-center gap-x-2 gap-y-1 font-['Geist_Mono',ui-monospace,monospace] text-lg leading-8 tracking-[-0.03em] text-white sm:gap-x-3 sm:gap-y-2 sm:text-2xl sm:leading-9 md:text-3xl"
         >
           {promptWords.map((word, wordIndex) => {
             const startIndex =
@@ -198,7 +198,7 @@ const TypingTest = ({ open, onClose }) => {
           autoCapitalize="off"
           autoCorrect="off"
           spellCheck="false"
-          className="mt-7 w-full rounded-md border border-white/20 bg-white/10 px-4 py-3 font-['Geist_Mono',ui-monospace,monospace] text-sm text-white caret-white outline-none transition placeholder:text-white/35 focus:border-white/50 focus:bg-white/15"
+          className="mt-6 w-full rounded-md border border-white/20 bg-white/10 px-3 py-3 font-['Geist_Mono',ui-monospace,monospace] text-sm text-white caret-white outline-none transition placeholder:text-white/35 focus:border-white/50 focus:bg-white/15 sm:mt-7 sm:px-4"
           placeholder="Start typing the text above..."
         />
 
@@ -208,12 +208,12 @@ const TypingTest = ({ open, onClose }) => {
           </p>
         )}
 
-        <div className="mt-10 space-y-2">
+        <div className="mt-7 space-y-1.5 sm:mt-10 sm:space-y-2">
           {keys.map((row) => (
-            <div className="flex justify-center gap-2" key={row}>
+            <div className="flex justify-center gap-1 sm:gap-2" key={row}>
               {row.split("").map((key) => (
                 <span
-                  className={`grid h-10 w-10 place-items-center rounded-md border font-['Geist_Mono',ui-monospace,monospace] text-xs text-white shadow-[0_5px_0_rgb(255_255_255_/_10%)] ${
+                  className={`grid h-7 w-7 place-items-center rounded-md border font-['Geist_Mono',ui-monospace,monospace] text-[10px] text-white shadow-[0_4px_0_rgb(255_255_255_/_10%)] sm:h-10 sm:w-10 sm:text-xs sm:shadow-[0_5px_0_rgb(255_255_255_/_10%)] ${
                     activeKey === key
                       ? "border-white/60 bg-white/30"
                       : "border-white/20 bg-white/15"
@@ -227,7 +227,7 @@ const TypingTest = ({ open, onClose }) => {
           ))}
           <div className="flex justify-center">
             <span
-              className={`grid h-10 w-72 place-items-center rounded-md border font-['Geist_Mono',ui-monospace,monospace] text-xs uppercase text-white shadow-[0_5px_0_rgb(255_255_255_/_10%)] ${
+              className={`grid h-8 w-56 max-w-full place-items-center rounded-md border font-['Geist_Mono',ui-monospace,monospace] text-[10px] uppercase text-white shadow-[0_4px_0_rgb(255_255_255_/_10%)] sm:h-10 sm:w-72 sm:text-xs sm:shadow-[0_5px_0_rgb(255_255_255_/_10%)] ${
                 activeKey === "space"
                   ? "border-white/60 bg-white/30"
                   : "border-white/20 bg-white/15"
@@ -236,7 +236,7 @@ const TypingTest = ({ open, onClose }) => {
               space
             </span>
           </div>
-          <p className="pt-4 font-['Geist_Mono',ui-monospace,monospace] text-xs text-white/75">
+          <p className="pt-4 font-['Geist_Mono',ui-monospace,monospace] text-[10px] text-white/75 sm:text-xs">
             type in the input / tab to restart / esc to close
           </p>
         </div>
