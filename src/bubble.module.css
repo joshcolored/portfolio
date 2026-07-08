@@ -1,0 +1,19 @@
+.hoverText {
+  display: inline-block;
+  transition:
+    color 200ms ease,
+    font-weight 350ms ease,
+    transform 350ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.hoverText:hover {
+  color: var(--gray-500);
+  font-weight: 800;
+  transform: translateY(-2px);
+}
+
+.hoverText:hover + .hoverText,
+.hoverText:has(+ .hoverText:hover) {
+  color: var(--gray-400);
+  font-weight: 600;
+}
