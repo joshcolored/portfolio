@@ -6,7 +6,6 @@ const promptText =
   "as that such some keep school into get must with feel out that should like more a some order up home those about might back form";
 
 const keys = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
-const promptWords = promptText.split(" ");
 
 const TypingTest = ({ open, onClose }) => {
   const [value, setValue] = useState("");
@@ -112,7 +111,7 @@ const TypingTest = ({ open, onClose }) => {
             ref={panelRef}
             tabIndex={-1}
             onClick={() => inputRef.current?.focus()}
-            className="relative max-h-[calc(100dvh-1.5rem)] w-full max-w-3xl overflow-y-auto rounded-2xl border border-white/10 bg-black/45 px-3 py-5 text-center shadow-[0_40px_120px_-30px_rgb(0_0_0_/_80%)] outline-none sm:px-5 sm:py-8 md:px-10"
+            className="relative max-h-[calc(100dvh-1.5rem)] w-full max-w-3xl overflow-x-hidden overflow-y-auto rounded-2xl border border-white/10 bg-black/45 px-3 py-5 text-center shadow-[0_40px_120px_-30px_rgb(0_0_0_/_80%)] outline-none sm:px-5 sm:py-8 md:px-10"
             initial={{ opacity: 0, scale: 0.95, y: 18 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 10 }}
@@ -124,61 +123,34 @@ const TypingTest = ({ open, onClose }) => {
           <Stat label="left" value={stats.remaining} />
         </div>
 
-        <div
+        <p
           aria-label={promptText}
-          className="mx-auto flex max-w-2xl flex-wrap justify-center gap-x-2 gap-y-1 font-['Geist_Mono',ui-monospace,monospace] text-lg leading-8 tracking-[-0.03em] text-white sm:gap-x-3 sm:gap-y-2 sm:text-2xl sm:leading-9 md:text-3xl"
+          className="mx-auto max-w-2xl whitespace-normal break-words font-['Geist_Mono',ui-monospace,monospace] text-lg leading-8 tracking-[-0.03em] text-white sm:text-2xl sm:leading-9 md:text-3xl"
         >
-          {promptWords.map((word, wordIndex) => {
-            const startIndex =
-              promptWords.slice(0, wordIndex).join(" ").length +
-              (wordIndex === 0 ? 0 : 1);
+          {promptText.split("").map((character, index) => {
+            const typedCharacter = value[index];
+            const isCurrent = index === value.length;
+            const isTyped = typedCharacter !== undefined;
+            const isCorrect = typedCharacter === character;
 
             return (
-              <span className="whitespace-nowrap" key={`${word}-${wordIndex}`}>
-                {word.split("").map((character, characterIndex) => {
-                  const index = startIndex + characterIndex;
-                  const typedCharacter = value[index];
-                  const isCurrent = index === value.length;
-                  const isTyped = typedCharacter !== undefined;
-                  const isCorrect = typedCharacter === character;
-
-                  return (
-                    <span
-                      key={`${character}-${index}`}
-                      className={
-                        isCurrent
-                          ? "rounded bg-white px-0.5 text-black"
-                          : isTyped && !isCorrect
-                            ? "text-red-300 underline decoration-red-300/80 underline-offset-4"
-                            : isTyped
-                              ? "text-white"
-                              : "text-white/55"
-                      }
-                    >
-                      {character}
-                    </span>
-                  );
-                })}
-                {wordIndex < promptWords.length - 1 && (
-                  <span
-                    className={
-                      startIndex + word.length === value.length
-                        ? "rounded bg-white px-1 text-black"
-                        : value[startIndex + word.length] !== undefined &&
-                            value[startIndex + word.length] !== " "
-                          ? "text-red-300 underline decoration-red-300/80 underline-offset-4"
-                          : value[startIndex + word.length] !== undefined
-                            ? "text-white"
-                            : "text-white/55"
-                    }
-                  >
-                    {" "}
-                  </span>
-                )}
+              <span
+                key={`${character}-${index}`}
+                className={
+                  isCurrent
+                    ? "inline-block rounded bg-white px-0.5 text-black"
+                    : isTyped && !isCorrect
+                      ? "text-red-300 underline decoration-red-300/80 underline-offset-4"
+                      : isTyped
+                        ? "text-white"
+                        : "text-white/55"
+                }
+              >
+                {character === " " && isCurrent ? "\u00a0" : character}
               </span>
             );
           })}
-        </div>
+        </p>
 
         <label className="sr-only" htmlFor="typing-test-input">
           Type the displayed prompt

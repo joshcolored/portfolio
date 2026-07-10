@@ -5,6 +5,8 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
 const chatDbPath = path.resolve(process.cwd(), 'community-chat.db')
+const liveViewersDbPath = path.resolve(process.cwd(), 'live-viewers.db')
+const liveViewerTtlMs = 30000
 
 const sendJson = (res, statusCode, payload) => {
   res.statusCode = statusCode
@@ -38,6 +40,31 @@ const readMessages = async () => {
 
 const writeMessages = async (messages) => {
   await fs.writeFile(chatDbPath, `${JSON.stringify(messages, null, 2)}\n`, 'utf8')
+}
+
+const readLiveViewers = async () => {
+  try {
+    const raw = await fs.readFile(liveViewersDbPath, 'utf8')
+    const parsed = JSON.parse(raw)
+
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}
+  } catch (error) {
+    if (error.code === 'ENOENT') return {}
+    if (error instanceof SyntaxError) return {}
+    throw error
+  }
+}
+
+const writeLiveViewers = async (viewers) => {
+  await fs.writeFile(liveViewersDbPath, `${JSON.stringify(viewers, null, 2)}\n`, 'utf8')
+}
+
+const pruneLiveViewers = (viewers) => {
+  const now = Date.now()
+
+  return Object.fromEntries(
+    Object.entries(viewers).filter(([, lastSeen]) => now - Number(lastSeen) < liveViewerTtlMs)
+  )
 }
 
 const communityChatApi = () => ({
@@ -89,7 +116,67 @@ const communityChatApi = () => ({
   },
 })
 
+const liveViewersApi = () => ({
+  name: 'live-viewers-api',
+  configureServer(server) {
+    server.middlewares.use(async (req, res, next) => {
+      if (!req.url?.startsWith('/api/live-viewers')) {
+        next()
+        return
+      }
+
+      try {
+        const viewers = pruneLiveViewers(await readLiveViewers())
+
+        if (req.method === 'GET') {
+          await writeLiveViewers(viewers)
+          sendJson(res, 200, { count: Object.keys(viewers).length })
+          return
+        }
+
+        if (req.method === 'POST') {
+          const rawBody = await readRequestBody(req)
+          const body = JSON.parse(rawBody || '{}')
+          const viewerId = String(body.viewerId || '').trim().slice(0, 100)
+
+          if (!viewerId) {
+            sendJson(res, 400, { error: 'Viewer id is required.' })
+            return
+          }
+
+          const nextViewers = {
+            ...viewers,
+            [viewerId]: Date.now(),
+          }
+
+          await writeLiveViewers(nextViewers)
+          sendJson(res, 200, { count: Object.keys(nextViewers).length })
+          return
+        }
+
+        if (req.method === 'DELETE') {
+          const rawBody = await readRequestBody(req)
+          const body = JSON.parse(rawBody || '{}')
+          const viewerId = String(body.viewerId || '').trim().slice(0, 100)
+
+          if (viewerId) {
+            delete viewers[viewerId]
+            await writeLiveViewers(viewers)
+          }
+
+          sendJson(res, 200, { count: Object.keys(viewers).length })
+          return
+        }
+
+        sendJson(res, 405, { error: 'Method not allowed.' })
+      } catch (error) {
+        sendJson(res, 500, { error: error.message || 'Live viewers API failed.' })
+      }
+    })
+  },
+})
+
 // https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [react(), communityChatApi()],
+  plugins: [react(), communityChatApi(), liveViewersApi()],
 })

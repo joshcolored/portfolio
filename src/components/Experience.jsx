@@ -75,6 +75,7 @@ const Experience = () => {
   return (
     <div className="section-shell max-w-[48rem]">
       <div className="mb-10">
+        <p className="micro-label mb-5">03 - experience</p>
         <h2 className="pixel-title text-4xl">experience</h2>
         <p className="mt-7 max-w-2xl text-sm leading-7 text-[var(--gray-600)]">
           Professional work across software engineering, web development,

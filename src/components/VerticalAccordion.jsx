@@ -1,204 +1,312 @@
-import { useState } from "react";
 import PropTypes from "prop-types";
-import { AnimatePresence, motion } from "framer-motion";
-import { FaBoxOpen, FaQrcode } from "react-icons/fa";
-import { FiDollarSign } from "react-icons/fi";
-import { GiGearHammer } from "react-icons/gi";
-import { MdLocalShipping } from "react-icons/md";
-import bg1 from "../assets/valfcibg.png";
-import myqrbg from "../assets/myqrbg.png";
-import kabayanbg from "../assets/kabayanbg.png";
-import combg from "../assets/comcont.png";
-import kcmli from "../assets/kcmli.png";
-import { useWindowSize } from "./useWindowSize";
+import { FaApple, FaGooglePlay } from "react-icons/fa";
+import { FiArrowUpRight } from "react-icons/fi";
 
 const VerticalAccordion = () => {
-  const [open, setOpen] = useState(items[0].id);
-
   return (
-    <div className="section-shell">
-      <Header />
-      <div className="minimal-card flex h-fit w-full flex-col overflow-hidden p-2 lg:h-[470px] lg:flex-row">
-        {items.map((item) => (
-          <Panel
-            key={item.id}
-            open={open}
-            setOpen={setOpen}
-            id={item.id}
-            Icon={item.Icon}
-            title={item.title}
-            imgSrc={item.imgSrc}
-            description={item.description}
-            meta={item.meta}
-          />
+    <section className="section-shell max-w-[48rem]">
+      <header className="mb-10">
+        <div className="mb-4 flex justify-end">
+          <a
+            href="https://www.github.com/joshcolored"
+            className="micro-label underline"
+            target="_blank"
+            rel="noreferrer"
+          >
+            View more on Github -&gt;
+          </a>
+        </div>
+
+        <p className="micro-label mb-5">04 - projects</p>
+        <h2 className="pixel-title text-4xl sm:text-5xl">projects</h2>
+        <p className="mt-7 max-w-xl text-sm leading-6 text-[var(--gray-500)]">
+          Products and platforms I have designed and shipped - spanning
+          developer education, generative AI, and consumer apps.
+        </p>
+      </header>
+
+      <div className="space-y-4">
+        {featuredProjects.map((project) => (
+          <FeaturedProjectCard key={project.title} project={project} />
         ))}
       </div>
-    </div>
+
+      <div className="mt-8 overflow-hidden rounded-xl border border-[var(--gray-200)] bg-[var(--background)]">
+        {projectRows.map((project) => (
+          <ProjectRow key={project.title} project={project} />
+        ))}
+      </div>
+    </section>
   );
 };
 
-const Header = () => {
+const FeaturedProjectCard = ({ project }) => {
   return (
-    <div className="mb-10">
-      <div className="mb-4 flex justify-end">
-        <a
-          href="https://www.github.com/joshcolored"
-          className="micro-label underline"
+    <article className="minimal-card overflow-hidden p-5 sm:p-6">
+      <div className="relative z-10 flex flex-col gap-5 sm:flex-row sm:items-start">
+        <div
+          className={`grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-2xl border border-[var(--gray-200)] font-['Geist_Mono',ui-monospace,monospace] text-xl font-bold ${project.logoClass}`}
         >
-          View more on Github -&gt;
-        </a>
-      </div>
-      <div className="flex items-end justify-between gap-4">
-        <div>
-          <p className="micro-label">04 - projects</p>
-          <h2 className="pixel-title mt-3 text-5xl">projects</h2>
-        </div>
-        <span className="hidden h-px flex-1 bg-[var(--gray-200)] md:block" />
-      </div>
-    </div>
-  );
-};
-
-const Panel = ({ open, setOpen, id, Icon, title, imgSrc, description, meta }) => {
-  const { width } = useWindowSize();
-  const isOpen = open === id;
-
-  return (
-    <>
-      <button
-        className="group relative flex items-center justify-between gap-4 border-b border-[var(--gray-200)] bg-[var(--background)] p-4 text-left transition hover:bg-[var(--gray-50)] lg:flex-col lg:border-b-0 lg:border-r"
-        onClick={() => setOpen(id)}
-        aria-expanded={isOpen}
-      >
-        <span
-          style={{ writingMode: "vertical-lr" }}
-          className="micro-label hidden rotate-180 lg:block"
-        >
-          {title}
-        </span>
-        <span className="micro-label block lg:hidden">{title}</span>
-        <span className="grid h-9 w-9 place-items-center rounded-md border border-[var(--gray-200)] bg-[var(--gray-50)] text-[var(--gray-500)] transition group-hover:border-[var(--ink)] group-hover:text-[var(--ink)]">
-          <Icon />
-        </span>
-      </button>
-
-      <AnimatePresence initial={false}>
-        {isOpen && (
-          <motion.article
-            key={`panel-${id}`}
-            variants={width && width > 1024 ? panelVariants : panelVariantsSm}
-            initial="closed"
-            animate="open"
-            exit="closed"
-            className="relative h-full overflow-hidden bg-[var(--gray-50)]"
-          >
-            <div
-              className="absolute inset-0 grayscale transition duration-500 hover:grayscale-0"
-              style={{
-                backgroundImage: `url(${imgSrc})`,
-                backgroundPosition: "center",
-                backgroundSize: "cover",
-              }}
+          {isImageLogo(project.logo) ? (
+            <img
+              src={project.logo}
+              alt={`${project.title} logo`}
+              className="h-full w-full object-cover"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
-            <motion.div
-              variants={descriptionVariants}
-              initial="closed"
-              animate="open"
-              exit="closed"
-              className="absolute inset-x-0 bottom-0 p-5 text-white"
-            >
-              <p className="mb-2 font-['Geist_Mono',ui-monospace,monospace] text-[10px] uppercase tracking-[0.12em] text-white/70">
-                {meta}
-              </p>
-              <h3 className="mb-3 text-2xl font-semibold tracking-[-0.02em]">
-                {title}
-              </h3>
-              <p className="max-w-2xl leading-7 text-white/85">{description}</p>
-            </motion.div>
-          </motion.article>
-        )}
-      </AnimatePresence>
+          ) : (
+            project.logo
+          )}
+        </div>
+
+        <div className="min-w-0 flex-1">
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <span className="grid grid-cols-[18px_1fr_18px] items-center gap-2 rounded-full bg-[var(--ink)] px-3 py-1 font-['Geist_Mono',ui-monospace,monospace] text-[0.58rem] uppercase tracking-[0.12em] text-[var(--background)]">
+              <LaurelIcon />
+              <span className="text-center pt-1">{project.eyebrow}</span>
+              <LaurelIcon className="-scale-x-100" />
+            </span>
+            {project.storeSummary && (
+              <span className="mono-pill">{project.storeSummary}</span>
+            )}
+          </div>
+
+          <h3 className="font-['Geist_Mono',ui-monospace,monospace] text-xl tracking-[-0.04em] text-[var(--ink)]">
+            {project.title}
+          </h3>
+          <p className="mt-2 max-w-lg text-sm leading-6 text-[var(--gray-500)]">
+            {project.description}
+          </p>
+
+          <div className="mt-5 flex flex-wrap gap-2">
+            {project.stores.map((store) => (
+              <StoreBadge key={store.type} store={store} />
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {project.featuredIn.length > 0 && (
+        <div className="relative z-10 mt-7 flex flex-wrap items-center gap-2 border-t border-[var(--gray-200)] pt-4">
+          <span className="micro-label text-[0.55rem]">tech stack used</span>
+          {project.featuredIn.map((item) => (
+            <span key={item} className="mono-pill">
+              {item}
+            </span>
+          ))}
+        </div>
+      )}
+    </article>
+  );
+};
+
+const StoreBadge = ({ store }) => {
+  const isApple = store.type === "app-store";
+  const Icon = isApple ? FaApple : FaGooglePlay;
+  const content = (
+    <>
+      <Icon className="text-lg" aria-hidden="true" />
+      <span className="leading-none">
+        <span className="block font-['Geist_Mono',ui-monospace,monospace] text-[0.48rem] uppercase tracking-[0.08em] opacity-75">
+          {isApple ? "Download on the" : "Get it on"}
+        </span>
+        <span className="block text-xs font-semibold">
+          {isApple ? "App Store" : "Google Play"}
+        </span>
+      </span>
     </>
   );
+
+  const className =
+    "inline-flex min-w-[116px] items-center gap-2 rounded-md border border-[var(--ink)] bg-[var(--ink)] px-3 py-2 text-[var(--background)] transition hover:-translate-y-0.5 hover:opacity-85";
+
+  if (store.href) {
+    return (
+      <a
+        href={store.href}
+        className={className}
+        target="_blank"
+        rel="noreferrer"
+        aria-label={`Open ${isApple ? "App Store" : "Google Play"} listing`}
+      >
+        {content}
+      </a>
+    );
+  }
+
+  return (
+    <span className={className} aria-disabled="true">
+      {content}
+    </span>
+  );
 };
 
-Panel.propTypes = {
-  open: PropTypes.number.isRequired,
-  setOpen: PropTypes.func.isRequired,
-  id: PropTypes.number.isRequired,
-  Icon: PropTypes.elementType.isRequired,
-  title: PropTypes.string.isRequired,
-  imgSrc: PropTypes.string.isRequired,
-  description: PropTypes.string.isRequired,
-  meta: PropTypes.string.isRequired,
+const ProjectRow = ({ project }) => {
+  return (
+    <a
+      href={project.link}
+      target="_blank"
+      rel="noreferrer"
+      className="group grid grid-cols-1 gap-4 border-t border-[var(--gray-200)] p-5 first:border-t-0 sm:grid-cols-[11rem_1fr_auto] sm:items-center sm:p-6"
+    >
+      <h3 className="font-['Geist_Mono',ui-monospace,monospace] text-sm tracking-[-0.04em] text-[var(--ink)]">
+        {project.title}
+      </h3>
+      <div>
+        <p className="micro-label mb-2 text-[0.55rem]">{project.category}</p>
+        <p className="max-w-md text-sm leading-6 text-[var(--gray-500)]">
+          {project.description}
+        </p>
+      </div>
+      <span className="grid h-7 w-7 place-items-center rounded-full border border-transparent text-[var(--gray-400)] transition group-hover:border-[var(--gray-200)] group-hover:text-[var(--ink)]">
+        <FiArrowUpRight aria-hidden="true" />
+      </span>
+    </a>
+  );
+};
+
+const LaurelIcon = ({ className = "" }) => {
+  return (
+    <svg
+      viewBox="0 0 13 22"
+      fill="currentColor"
+      aria-hidden="true"
+      className={`h-[18px] w-auto shrink-0 ${className}`}
+    >
+      <path
+        d="M0 -4C2.1 -2.6 2.1 2.6 0 4C-2.1 2.6 -2.1 -2.6 0 -4Z"
+        transform="translate(8 5) rotate(46)"
+      />
+      <path
+        d="M0 -4.3C2.3 -2.8 2.3 2.8 0 4.3C-2.3 2.8 -2.3 -2.8 0 -4.3Z"
+        transform="translate(4.6 11) rotate(14)"
+      />
+      <path
+        d="M0 -4C2.1 -2.6 2.1 2.6 0 4C-2.1 2.6 -2.1 -2.6 0 -4Z"
+        transform="translate(8 17) rotate(-30)"
+      />
+    </svg>
+  );
+};
+
+FeaturedProjectCard.propTypes = {
+  project: PropTypes.shape({
+    title: PropTypes.string.isRequired,
+    eyebrow: PropTypes.string.isRequired,
+    storeSummary: PropTypes.string,
+    description: PropTypes.string.isRequired,
+    logo: PropTypes.string.isRequired,
+    logoClass: PropTypes.string.isRequired,
+    stores: PropTypes.arrayOf(
+      PropTypes.shape({
+        type: PropTypes.string.isRequired,
+        href: PropTypes.string,
+      }),
+    ).isRequired,
+    featuredIn: PropTypes.arrayOf(PropTypes.string).isRequired,
+  }).isRequired,
+};
+
+StoreBadge.propTypes = {
+  store: PropTypes.shape({
+    type: PropTypes.string.isRequired,
+    href: PropTypes.string,
+  }).isRequired,
+};
+
+ProjectRow.propTypes = {
+  project: PropTypes.shape({
+    title: PropTypes.string.isRequired,
+    category: PropTypes.string.isRequired,
+    description: PropTypes.string.isRequired,
+    link: PropTypes.string.isRequired,
+  }).isRequired,
+};
+
+LaurelIcon.propTypes = {
+  className: PropTypes.string,
 };
 
 export default VerticalAccordion;
 
-const panelVariants = {
-  open: { width: "100%", height: "100%" },
-  closed: { width: "0%", height: "100%" },
+const isImageLogo = (logo) => {
+  return /\.(avif|gif|jpe?g|png|svg|webp)$/i.test(logo);
 };
 
-const panelVariantsSm = {
-  open: { width: "100%", height: "260px" },
-  closed: { width: "100%", height: "0px" },
-};
+const featuredProjects = [
+  {
+    title: "PaSakay : Mobility & Delivery",
+    eyebrow: "Travel app",
+    storeSummary: "🏆",
+    description:
+      "PaSakay is a modern mobility and delivery platform that helps users book rides, send packages, and connect with trusted drivers in just a few taps.",
+    logo: "/logo.png",
+    logoClass: "bg-emerald-200 text-emerald-950",
+    stores: [
+      {
+        type: "app-store",
+        href: "https://apps.apple.com/ph/app/pasakay-mobility-delivery/id6769614000",
+      },
+      {
+        type: "google-play",
+        href: "https://play.google.com/store/apps/details?id=com.pasakay.app&hl=en",
+      },
+    ],
+    featuredIn: ["Flutter", "Dart", "Firebase", "Firestore", "NextJS"],
+  },
+  {
+    title: "Vector - GPS Speedometer Tracker",
+    eyebrow: "Fitness & Travel app",
+    description:
+      "A speed tracking app using speedometer integrated with GPS on iPhone and Apple Watch",
+    logo: "/AppIconConcept.svg",
+    logoClass: "bg-[var(--ink)] text-[var(--background)]",
+    stores: [
+      {
+        type: "app-store",
+        href: "#",
+      },
+    ],
+    featuredIn: ["Swift"],
+  }
+];
 
-const descriptionVariants = {
-  open: {
-    opacity: 1,
-    y: "0%",
-    transition: { delay: 0.12, duration: 0.35 },
+const projectRows = [
+  {
+    title: "PaSakay Landing Page",
+    category: "Landing Page",
+    description:
+      "A landing page for PaSakay, a modern mobility and delivery platform that helps users book rides, send packages, and connect with trusted drivers in just a few taps.",
+    link: "https://www.pasakay.cc.cd",
   },
-  closed: { opacity: 0, y: "18%" },
-};
+  {
+    title: "Memory Shots",
+    category: "Web App",
+    description: "A QR event photo sharing app for weddings, christenings, birthdays, corporate events, anniversaries, and private celebrations.",
+    link: "https://memoryshots.vercel.app",
+  },
+  {
+    title: "Nomads Coffee Shop",
+    category: "Landing Page",
+    description: "NOMADS is a modern, cinematic coffee shop landing page concept for Hinigaran, Negros Occidental.",
+    link: "https://nomads-hinigaran.vercel.app/",
+  },
+  {
+    title: "Calea Pastries & Coffee",
+    category: "Landing Page",
+    description: "Calea is a Pastries & Coffee shop built with a modern design and love.",
+    link: "https://calea-hinigaran.vercel.app/",
+  },
+  {
+    title: "Lee Coste Realty",
+    category: "Landing Page",
+    description: "Rooted in the heritage of Bacolod City, LeeCoste Corp represents the evolution of architectural excellence and uncompromising integrity in every square meter we develop.",
+    link: "https://leecoste-web.vercel.app/",
+  },
+  {
+    title: "All-Send",
+    category: "Web App",
+    description: "All-Send is a platform that use for sharing your file across any devices.",
+    link: "https://all-send.vercel.app/",
+  },
 
-const items = [
-  {
-    id: 1,
-    title: "VALFCI",
-    meta: "financial consultancy",
-    Icon: FiDollarSign,
-    imgSrc: bg1,
-    description:
-      "A financial services website presenting planning, investment management, tax optimization, and estate support in a polished client-facing flow.",
-  },
-  {
-    id: 2,
-    title: "MyQR",
-    meta: "identity system",
-    Icon: FaQrcode,
-    imgSrc: myqrbg,
-    description:
-      "A QR ID system built to store, verify, and share identification details with a lighter operational footprint.",
-  },
-  {
-    id: 3,
-    title: "Kabayan Cargo",
-    meta: "logistics",
-    Icon: MdLocalShipping,
-    imgSrc: kabayanbg,
-    description:
-      "A logistics site designed around a clear international moving story and service information for customers.",
-  },
-  {
-    id: 4,
-    title: "KCM Luxe",
-    meta: "interiors",
-    Icon: FaBoxOpen,
-    imgSrc: kcmli,
-    description:
-      "A service experience for furniture, installation, warehousing, transportation, and furnishing work.",
-  },
-  {
-    id: 5,
-    title: "Coming Soon",
-    meta: "in progress",
-    Icon: GiGearHammer,
-    imgSrc: combg,
-    description:
-      "A reserved slot for the next build, kept intentionally quiet until the work is ready to show.",
-  },
 ];

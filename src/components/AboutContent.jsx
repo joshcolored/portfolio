@@ -1,8 +1,11 @@
+import { FaFacebookF, FaGithub } from "react-icons/fa";
+import { FiMail } from "react-icons/fi";
 import profileImage from "../assets/profile.png";
 
 const AboutContent = () => {
   return (
     <div className="section-shell">
+      <p className="micro-label mb-5">01 - about</p>
       <div className="grid items-center gap-10 md:grid-cols-[0.95fr_1.2fr]">
         <div className="profile-frame entrance">
           <img
@@ -35,14 +38,26 @@ const AboutContent = () => {
           </div>
 
           <div className="mt-8 flex flex-wrap gap-x-5 gap-y-3 font-['Geist_Mono',ui-monospace,monospace] text-xs text-[var(--gray-500)]">
-            <a className="underline" href="https://www.github.com/joshcolored">
-              github -&gt;
+            <a
+              className="inline-flex items-center gap-2 underline"
+              href="https://www.github.com/joshcolored"
+            >
+              <FaGithub aria-hidden="true" />
+              <span>github -&gt;</span>
             </a>
-            <a className="underline" href="https://www.facebook.com/hekiahhhh">
-              facebook -&gt;
+            <a
+              className="inline-flex items-center gap-2 underline"
+              href="https://www.facebook.com/hekiahhhh"
+            >
+              <FaFacebookF aria-hidden="true" />
+              <span>facebook -&gt;</span>
             </a>
-            <a className="underline" href="mailto:grijaldo.joshua29@gmail.com">
-              email
+            <a
+              className="inline-flex items-center gap-2 underline"
+              href="mailto:grijaldo.joshua29@gmail.com"
+            >
+              <FiMail aria-hidden="true" />
+              <span>email</span>
             </a>
           </div>
         </div>

@@ -10,20 +10,33 @@ import ShuffleGrid from "./components/ShuffleGrid";
 import TechStack from "./components/TechStack";
 import TypingTest from "./components/TypingTest";
 import VerticalAccordion from "./components/VerticalAccordion";
-import { FiMail, FiMessageSquare, FiMonitor, FiMoon, FiSun } from "react-icons/fi";
+import {
+  FiMail,
+  FiMessageSquare,
+  FiMonitor,
+  FiMoon,
+  FiSun,
+  FiUsers,
+} from "react-icons/fi";
 import { MdKeyboard } from "react-icons/md";
 
 const tabs = ["Home", "About", "Tech Stack", "Experience", "Projects"];
 const VIEWER_ID_KEY = "portfolio-viewer-id";
-const VIEW_COUNT_KEY = "portfolio-local-view-count";
-const VIEWER_AVATAR_KEY = "portfolio-viewer-avatar";
+const VIEWER_AVATAR_KEY = "portfolio-viewer-sprite-avatar";
+const VIEWER_HEARTBEAT_MS = 10000;
 const avatarPool = [
-  { label: "J", className: "bg-[var(--ink)] text-[var(--background)]" },
-  { label: "G", className: "bg-[var(--gray-50)] text-[var(--ink)]" },
-  { label: "C", className: "bg-[var(--background)] text-[var(--ink)]" },
-  { label: "A", className: "bg-[var(--gray-100)] text-[var(--ink)]" },
-  { label: "M", className: "bg-[var(--ink)] text-[var(--background)]" },
-  { label: "R", className: "bg-[var(--gray-50)] text-[var(--ink)]" },
+  { name: "Cat", src: "/live-viewer-avatars/cat.png" },
+  { name: "Dog", src: "/live-viewer-avatars/dog.png" },
+  { name: "Rabbit", src: "/live-viewer-avatars/rabbit.png" },
+  { name: "Fox", src: "/live-viewer-avatars/fox.png" },
+  { name: "Owl", src: "/live-viewer-avatars/owl.png" },
+  { name: "Raccoon", src: "/live-viewer-avatars/raccoon.png" },
+  { name: "Mouse", src: "/live-viewer-avatars/mouse.png" },
+  { name: "Bear", src: "/live-viewer-avatars/bear.png" },
+  { name: "Chick", src: "/live-viewer-avatars/chick.png" },
+  { name: "Penguin", src: "/live-viewer-avatars/penguin.png" },
+  { name: "Frog", src: "/live-viewer-avatars/frog.png" },
+  { name: "Swan", src: "/live-viewer-avatars/swan.png" },
 ];
 
 const getInitialTheme = () => {
@@ -37,6 +50,7 @@ const App = () => {
   const [chatOpen, setChatOpen] = useState(false);
   const [themeTransition, setThemeTransition] = useState(null);
   const [typingOpen, setTypingOpen] = useState(false);
+  const [mobileViewerOpen, setMobileViewerOpen] = useState(false);
   const [viewerCount, setViewerCount] = useState(1);
   const [viewerAvatarIndex, setViewerAvatarIndex] = useState(0);
 
@@ -84,22 +98,50 @@ const App = () => {
     localStorage.setItem(VIEWER_AVATAR_KEY, String(avatarIndex));
     setViewerAvatarIndex(avatarIndex);
 
-    const storedCount = Number(localStorage.getItem(VIEW_COUNT_KEY) || "0");
-
-    if (existingViewerId) {
-      setViewerCount(Math.max(storedCount, 1));
-      return;
-    }
-
-    const nextCount = Math.max(storedCount + 1, 1);
     const viewerId =
-      typeof crypto !== "undefined" && crypto.randomUUID
+      existingViewerId ||
+      (typeof crypto !== "undefined" && crypto.randomUUID
         ? crypto.randomUUID()
-        : `${Date.now()}-${Math.random()}`;
+        : `${Date.now()}-${Math.random()}`);
 
     localStorage.setItem(VIEWER_ID_KEY, viewerId);
-    localStorage.setItem(VIEW_COUNT_KEY, String(nextCount));
-    setViewerCount(nextCount);
+
+    const updateLiveViewers = async () => {
+      try {
+        const response = await fetch("/api/live-viewers", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ viewerId }),
+        });
+
+        if (!response.ok) return;
+
+        const data = await response.json();
+        setViewerCount(Math.max(Number(data.count) || 1, 1));
+      } catch {
+        setViewerCount(1);
+      }
+    };
+
+    updateLiveViewers();
+    const heartbeat = window.setInterval(updateLiveViewers, VIEWER_HEARTBEAT_MS);
+
+    const handleVisibilityChange = () => {
+      if (!document.hidden) updateLiveViewers();
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      window.clearInterval(heartbeat);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      fetch("/api/live-viewers", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ viewerId }),
+        keepalive: true,
+      }).catch(() => {});
+    };
   }, []);
 
   useEffect(() => {
@@ -142,21 +184,6 @@ const App = () => {
       y: origin?.y ?? window.innerHeight / 2,
     });
     setTheme(nextTheme);
-  };
-
-  const cycleTheme = (event) => {
-    const rect = event?.currentTarget?.getBoundingClientRect();
-    const origin = rect
-      ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
-      : null;
-
-    const nextTheme = (() => {
-      if (theme === "system") return "light";
-      if (theme === "light") return "dark";
-      return "system";
-    })();
-
-    animateThemeSwitch(nextTheme, origin);
   };
 
   const selectTheme = (nextTheme, event) => {
@@ -214,6 +241,18 @@ const App = () => {
           </a>
           <div className="flex items-center gap-2">
             <button
+              onClick={() => setMobileViewerOpen((isOpen) => !isOpen)}
+              className={`rounded-md border border-[var(--gray-200)] p-2 transition ${
+                mobileViewerOpen
+                  ? "bg-[var(--ink)] text-[var(--background)]"
+                  : "text-[var(--gray-500)] hover:text-[var(--ink)]"
+              }`}
+              aria-expanded={mobileViewerOpen}
+              aria-label="Show live viewers"
+            >
+              <FiUsers />
+            </button>
+            <button
               onClick={() => setChatOpen(true)}
               className="rounded-md border border-[var(--gray-200)] p-2 text-[var(--gray-500)] transition hover:text-[var(--ink)]"
               aria-label="Open community chat"
@@ -227,14 +266,18 @@ const App = () => {
             >
               <MdKeyboard />
             </button>
-            <button
-              onClick={cycleTheme}
-              className="micro-label rounded-md border border-[var(--gray-200)] px-2 py-1"
-            >
-              {theme}
-            </button>
+            <ThemeSelector onThemeSelect={selectTheme} theme={theme} />
           </div>
         </div>
+        <AnimatePresence initial={false}>
+          {mobileViewerOpen && (
+            <MobileViewerPanel
+              onChatOpen={() => setChatOpen(true)}
+              viewerAvatarIndex={viewerAvatarIndex}
+              viewerCount={viewerCount}
+            />
+          )}
+        </AnimatePresence>
         <nav className="mx-auto mt-3 flex max-w-4xl gap-2 overflow-x-auto">
           {tabs.map((tab) => (
             <Chip
@@ -332,66 +375,52 @@ const themeOptions = [
   { id: "dark", icon: FiMoon, label: "Dark" },
 ];
 
-const SidebarUtilities = ({
-  onChatOpen,
-  onThemeSelect,
-  onTypingOpen,
-  theme,
-  viewerAvatarIndex,
-  viewerCount,
-}) => {
+const ViewerAvatars = ({ viewerAvatarIndex, viewerCount }) => {
   const visibleAvatars = Array.from(
     { length: Math.min(viewerCount, 3) },
     (_, index) => avatarPool[(viewerAvatarIndex + index) % avatarPool.length]
   );
 
   return (
-  <div className="mt-auto space-y-5 border-t border-[var(--gray-200)] pt-6">
-    <div className="space-y-2">
-      <button
-        onClick={onTypingOpen}
-        className="micro-label flex w-full items-center justify-between rounded-md py-1 text-left hover:text-[var(--ink)]"
-      >
-        <span>Typing test</span>
-        <span className="rounded border border-[var(--gray-200)] px-1.5 py-0.5">
-          Alt + J
+    <div className="flex items-center gap-1.5">
+      {visibleAvatars.map((avatar, index) => (
+        <span
+          className={`grid h-8 w-8 place-items-center overflow-hidden rounded-full border border-[var(--gray-300)] bg-white shadow-sm ${
+            index > 0 ? "-ml-3" : ""
+          }`}
+          key={`${avatar.name}-${index}`}
+          title={avatar.name}
+        >
+          <img
+            src={avatar.src}
+            alt=""
+            className="h-full w-full rounded-full object-contain [image-rendering:pixelated]"
+            draggable="false"
+          />
         </span>
-      </button>
-    </div>
-
-    <div className="border-y border-[var(--gray-200)] py-5">
-      <div className="mb-2 flex items-center gap-1.5">
-        {visibleAvatars.map((avatar, index) => (
-          <span
-            className={`grid h-7 w-7 place-items-center rounded-full border border-[var(--gray-300)] text-xs font-semibold ${
-              index > 0 ? "-ml-3" : ""
-            } ${avatar.className}`}
-            key={`${avatar.label}-${index}`}
-          >
-            {avatar.label}
-          </span>
-        ))}
-        {viewerCount > 3 && (
-          <span className="-ml-2 rounded-full border border-[var(--gray-300)] bg-[var(--gray-50)] px-2 py-1 font-['Geist_Mono',ui-monospace,monospace] text-[10px] text-[var(--gray-500)]">
-            +{viewerCount - 3}
-          </span>
-        )}
-      </div>
-      <p className="text-sm">
-        {viewerCount}{" "}
-        <span className="text-[var(--gray-500)]">
-          {viewerCount === 1 ? "person viewed now" : "people viewed now"}
+      ))}
+      {viewerCount > 3 && (
+        <span className="-ml-2 rounded-full border border-[var(--gray-300)] bg-[var(--gray-50)] px-2 py-1 font-['Geist_Mono',ui-monospace,monospace] text-[10px] text-[var(--gray-500)]">
+          +{viewerCount - 3}
         </span>
-      </p>
-      <button
-        onClick={onChatOpen}
-        className="micro-label mt-4 flex items-center gap-2 no-underline hover:text-[var(--ink)]"
-      >
-        <FiMessageSquare />
-        community chat
-      </button>
+      )}
     </div>
+  );
+};
 
+const ViewerCountText = ({ viewerCount }) => {
+  return (
+    <p className="text-sm">
+      {viewerCount}{" "}
+      <span className="text-[var(--gray-500)]">
+        {viewerCount === 1 ? "person viewing now" : "people viewing now"}
+      </span>
+    </p>
+  );
+};
+
+const ThemeSelector = ({ onThemeSelect, theme }) => {
+  return (
     <div
       className="inline-flex rounded-full border border-[var(--gray-200)] bg-[var(--gray-50)] p-1"
       aria-label="Theme selector"
@@ -414,7 +443,11 @@ const SidebarUtilities = ({
         </button>
       ))}
     </div>
+  );
+};
 
+const ContactBlock = () => {
+  return (
     <div className="space-y-3 text-sm leading-6 text-[var(--gray-500)]">
       <p>For work, collabs & everything else, reach me at</p>
       <a
@@ -425,8 +458,108 @@ const SidebarUtilities = ({
         grijaldo.joshua29@gmail.com
       </a>
     </div>
+  );
+};
+
+const MobileViewerPanel = ({ onChatOpen, viewerAvatarIndex, viewerCount }) => {
+  return (
+    <motion.div
+      className="mx-auto mt-3 max-w-4xl overflow-hidden rounded-xl border border-[var(--gray-200)] bg-[color-mix(in_srgb,var(--background)_96%,transparent)] shadow-[var(--shadow)]"
+      initial={{ height: 0, opacity: 0, y: -8 }}
+      animate={{ height: "auto", opacity: 1, y: 0 }}
+      exit={{ height: 0, opacity: 0, y: -8 }}
+      transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
+    >
+      <div className="space-y-4 p-4">
+        <div>
+          <div className="mb-2">
+            <ViewerAvatars
+              viewerAvatarIndex={viewerAvatarIndex}
+              viewerCount={viewerCount}
+            />
+          </div>
+          <ViewerCountText viewerCount={viewerCount} />
+          <button
+            onClick={onChatOpen}
+            className="micro-label mt-4 flex items-center gap-2 no-underline hover:text-[var(--ink)]"
+          >
+            <FiMessageSquare />
+            community chat
+          </button>
+        </div>
+
+        <div className="border-t border-[var(--gray-200)] pt-4">
+          <ContactBlock />
+        </div>
+      </div>
+    </motion.div>
+  );
+};
+
+const SidebarUtilities = ({
+  onChatOpen,
+  onThemeSelect,
+  onTypingOpen,
+  theme,
+  viewerAvatarIndex,
+  viewerCount,
+}) => {
+  return (
+  <div className="mt-auto space-y-5 border-t border-[var(--gray-200)] pt-6">
+    <div className="space-y-2">
+      <button
+        onClick={onTypingOpen}
+        className="micro-label flex w-full items-center justify-between rounded-md py-1 text-left hover:text-[var(--ink)]"
+      >
+        <span>Typing test</span>
+        <span className="rounded border border-[var(--gray-200)] px-1.5 py-0.5">
+          Alt + J
+        </span>
+      </button>
+    </div>
+
+    <div className="border-y border-[var(--gray-200)] py-5">
+      <div className="mb-2">
+        <ViewerAvatars
+          viewerAvatarIndex={viewerAvatarIndex}
+          viewerCount={viewerCount}
+        />
+      </div>
+      <ViewerCountText viewerCount={viewerCount} />
+      <button
+        onClick={onChatOpen}
+        className="micro-label mt-4 flex items-center gap-2 no-underline hover:text-[var(--ink)]"
+      >
+        <FiMessageSquare />
+        community chat
+      </button>
+    </div>
+
+    <ThemeSelector onThemeSelect={onThemeSelect} theme={theme} />
+
+    <ContactBlock />
   </div>
   );
+};
+
+ViewerAvatars.propTypes = {
+  viewerAvatarIndex: PropTypes.number.isRequired,
+  viewerCount: PropTypes.number.isRequired,
+};
+
+ViewerCountText.propTypes = {
+  viewerCount: PropTypes.number.isRequired,
+};
+
+ThemeSelector.propTypes = {
+  onThemeSelect: PropTypes.func.isRequired,
+  theme: PropTypes.string.isRequired,
+};
+
+MobileViewerPanel.propTypes = {
+  onChatOpen: PropTypes.func.isRequired,
+  viewerAvatarIndex: PropTypes.number.isRequired,
+  viewerCount: PropTypes.number.isRequired,
 };
 
 SidebarUtilities.propTypes = {
