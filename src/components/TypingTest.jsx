@@ -2,12 +2,26 @@ import PropTypes from "prop-types";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-const promptText =
-  "as that such some keep school into get must with feel out that should like more a some order up home those about might back form";
+const promptTexts = [
+  "as that such some keep school into get must with feel out that should like more a some order up home those about might back form",
+  "clean code grows from small choices made with patience focus and a steady hand",
+  "pixel lights drift across the screen while quiet keys keep a gentle rhythm",
+  "build useful things with care test the edges and leave the interface calmer",
+  "simple pages can still feel alive when every detail knows why it belongs",
+  "write the next line breathe for a second then keep moving with clear intent",
+];
 
 const keys = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
 
+const getRandomPrompt = (currentPrompt = "") => {
+  const nextPrompts = promptTexts.filter((prompt) => prompt !== currentPrompt);
+  const prompts = nextPrompts.length ? nextPrompts : promptTexts;
+
+  return prompts[Math.floor(Math.random() * prompts.length)];
+};
+
 const TypingTest = ({ open, onClose }) => {
+  const [promptText, setPromptText] = useState(() => getRandomPrompt());
   const [value, setValue] = useState("");
   const [startedAt, setStartedAt] = useState(null);
   const [finishedAt, setFinishedAt] = useState(null);
@@ -17,6 +31,7 @@ const TypingTest = ({ open, onClose }) => {
 
   useEffect(() => {
     if (!open) return;
+    setPromptText((currentPrompt) => getRandomPrompt(currentPrompt));
     setValue("");
     setStartedAt(null);
     setFinishedAt(null);
@@ -61,12 +76,13 @@ const TypingTest = ({ open, onClose }) => {
       remaining: Math.max(promptText.length - value.length, 0),
       wpm,
     };
-  }, [value, startedAt, finishedAt, now]);
+  }, [value, startedAt, finishedAt, now, promptText]);
 
   const currentCharacter = promptText[value.length] || "";
   const activeKey = currentCharacter === " " ? "space" : currentCharacter.toLowerCase();
 
   const restart = () => {
+    setPromptText((currentPrompt) => getRandomPrompt(currentPrompt));
     setValue("");
     setStartedAt(null);
     setFinishedAt(null);

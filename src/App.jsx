@@ -156,6 +156,36 @@ const App = () => {
     return () => window.removeEventListener("keydown", handleShortcut);
   }, []);
 
+  useEffect(() => {
+    const sectionRefs = [
+      { tab: "Home", ref: homeRef },
+      { tab: "About", ref: aboutRef },
+      { tab: "Tech Stack", ref: techRef },
+      { tab: "Experience", ref: experienceRef },
+      { tab: "Projects", ref: projectRef },
+    ];
+
+    const updateSelectedSection = () => {
+      const marker = window.innerHeight * 0.35;
+      const currentSection = sectionRefs.reduce((current, section) => {
+        const top = section.ref.current?.getBoundingClientRect().top ?? Infinity;
+
+        return top <= marker ? section : current;
+      }, sectionRefs[0]);
+
+      setSelected(currentSection.tab);
+    };
+
+    updateSelectedSection();
+    window.addEventListener("scroll", updateSelectedSection, { passive: true });
+    window.addEventListener("resize", updateSelectedSection);
+
+    return () => {
+      window.removeEventListener("scroll", updateSelectedSection);
+      window.removeEventListener("resize", updateSelectedSection);
+    };
+  }, []);
+
   const scrollToSection = (ref) => {
     ref.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };

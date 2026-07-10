@@ -5,6 +5,30 @@ import { FiMessageSquare, FiX } from "react-icons/fi";
 
 const CHAT_NAME_KEY = "portfolio-community-chat-name";
 const CHAT_FALLBACK_KEY = "portfolio-community-chat-fallback";
+const CHAT_REFRESH_MS = 3000;
+const chatAvatarPool = [
+  { name: "Cat", src: "/live-viewer-avatars/cat.png" },
+  { name: "Dog", src: "/live-viewer-avatars/dog.png" },
+  { name: "Rabbit", src: "/live-viewer-avatars/rabbit.png" },
+  { name: "Fox", src: "/live-viewer-avatars/fox.png" },
+  { name: "Owl", src: "/live-viewer-avatars/owl.png" },
+  { name: "Raccoon", src: "/live-viewer-avatars/raccoon.png" },
+  { name: "Mouse", src: "/live-viewer-avatars/mouse.png" },
+  { name: "Bear", src: "/live-viewer-avatars/bear.png" },
+  { name: "Chick", src: "/live-viewer-avatars/chick.png" },
+  { name: "Penguin", src: "/live-viewer-avatars/penguin.png" },
+  { name: "Frog", src: "/live-viewer-avatars/frog.png" },
+  { name: "Swan", src: "/live-viewer-avatars/swan.png" },
+];
+
+const getMessageAvatar = (message) => {
+  const key = `${message.name || ""}-${message.id || ""}`;
+  const hash = key.split("").reduce((total, character) => {
+    return total + character.charCodeAt(0);
+  }, 0);
+
+  return chatAvatarPool[hash % chatAvatarPool.length];
+};
 
 const formatTimeAgo = (value) => {
   const timestamp = new Date(value).getTime();
@@ -41,6 +65,7 @@ const CommunityChat = ({ open, onClose }) => {
   const [loading, setLoading] = useState(false);
   const nameInputRef = useRef(null);
   const messageInputRef = useRef(null);
+  const messagesEndRef = useRef(null);
 
   useEffect(() => {
     if (!open) return;
@@ -60,6 +85,19 @@ const CommunityChat = ({ open, onClose }) => {
       }
     }, 50);
   }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const interval = window.setInterval(loadMessages, CHAT_REFRESH_MS);
+
+    return () => window.clearInterval(interval);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    messagesEndRef.current?.scrollIntoView({ block: "end" });
+  }, [messages, open]);
 
   const loadMessages = async () => {
     try {
@@ -184,8 +222,16 @@ const CommunityChat = ({ open, onClose }) => {
 
           {messages.map((item, index) => (
             <article className="flex gap-3" key={item.id}>
-              <span className="mt-5 grid h-9 w-9 shrink-0 place-items-center rounded-full border border-white/20 bg-white text-xs font-semibold text-black">
-                {item.name.slice(0, 1).toUpperCase()}
+              <span
+                className="mt-5 grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full border border-white/20 bg-white shadow-sm"
+                title={getMessageAvatar(item).name}
+              >
+                <img
+                  src={getMessageAvatar(item).src}
+                  alt=""
+                  className="h-full w-full rounded-full object-contain [image-rendering:pixelated]"
+                  draggable="false"
+                />
               </span>
               <div>
                 <p className="font-['Geist_Mono',ui-monospace,monospace] text-xs text-white/45">
@@ -201,6 +247,7 @@ const CommunityChat = ({ open, onClose }) => {
               </div>
             </article>
           ))}
+          <div ref={messagesEndRef} />
         </div>
 
         <div className="mt-7 border-t border-white/10 pt-6">
