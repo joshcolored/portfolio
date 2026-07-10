@@ -294,7 +294,7 @@ const projectRows = [
     title: "Calea Pastries & Coffee",
     category: "Landing Page",
     description: "Calea is a Pastries & Coffee shop built with a modern design and love.",
-    link: "https://calea-hinigaran.vercel.app/",
+    link: "https://calea-bacolod.vercel.app/",
   },
   {
     title: "Lee Coste Realty",
