@@ -2,7 +2,7 @@ import styles from "../bubble.module.css";
 
 const BubbleText = () => {
   return (
-    <h1 className="pixel-title cursor-default text-6xl sm:text-7xl md:text-8xl">
+    <h1 className="pixel-title cursor-default text-6xl sm:text-7xl md:text-6xl">
       {"joshcolored".split("").map((child, idx) => (
         <span className={styles.hoverText} key={`${child}-${idx}`}>
           {child}

@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
-import { AnimatePresence, motion } from "framer-motion";
+import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+} from "framer-motion";
 import AboutContent from "./components/AboutContent";
 import BubbleText from "./components/BubbleText";
 import Chip from "./components/Chip";
@@ -321,14 +327,16 @@ const App = () => {
         </nav>
       </header>
 
-      <main className="lg:pl-56">
-        <section
+      <main className="overflow-hidden lg:pl-56">
+        <ParallaxSection
           id="home"
-          ref={homeRef}
-          className="section-shell grid min-h-screen items-center gap-10 pt-12 md:grid-cols-[1fr_0.85fr]"
+          sectionRef={homeRef}
+          className="section-shell min-h-screen pt-12"
+          contentClassName="grid min-h-[calc(100vh-7rem)] items-center gap-10 md:grid-cols-[1fr_0.85fr]"
+          strength={46}
         >
           <div className="entrance">
-            <p className="micro-label mb-5">00 - available for focused builds</p>
+            <p className="micro-label mb-5">00 - available for work</p>
             <BubbleText />
             <p className="mt-6 max-w-2xl text-base leading-7 text-[var(--gray-600)] md:text-lg">
               I am Joshua C. Grijaldo, a web developer shaping clear, useful
@@ -355,23 +363,23 @@ const App = () => {
             <div className="halftone absolute -right-6 -top-8 h-44 w-44" />
             <ShuffleGrid />
           </div>
-        </section>
+        </ParallaxSection>
 
-        <section id="about" ref={aboutRef} className="section-rule">
+        <ParallaxSection id="about" sectionRef={aboutRef} className="section-rule">
           <AboutContent />
-        </section>
+        </ParallaxSection>
 
-        <section id="tech-stack" ref={techRef} className="section-rule">
+        <ParallaxSection id="tech-stack" sectionRef={techRef} className="section-rule">
           <TechStack />
-        </section>
+        </ParallaxSection>
 
-        <section id="experience" ref={experienceRef} className="section-rule">
+        <ParallaxSection id="experience" sectionRef={experienceRef} className="section-rule">
           <Experience />
-        </section>
+        </ParallaxSection>
 
-        <section id="projects" ref={projectRef} className="section-rule">
+        <ParallaxSection id="projects" sectionRef={projectRef} className="section-rule">
           <VerticalAccordion />
-        </section>
+        </ParallaxSection>
       </main>
 
       <AnimatePresence>
@@ -404,6 +412,33 @@ const themeOptions = [
   { id: "light", icon: FiSun, label: "Light" },
   { id: "dark", icon: FiMoon, label: "Dark" },
 ];
+
+const ParallaxSection = ({
+  children,
+  className = "",
+  contentClassName = "",
+  id,
+  sectionRef,
+  strength = 34,
+}) => {
+  const shouldReduceMotion = useReducedMotion();
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start end", "end start"],
+  });
+  const y = useTransform(scrollYProgress, [0, 1], [strength, -strength]);
+
+  return (
+    <section id={id} ref={sectionRef} className={className}>
+      <motion.div
+        className={`will-change-transform ${contentClassName}`}
+        style={shouldReduceMotion ? undefined : { y }}
+      >
+        {children}
+      </motion.div>
+    </section>
+  );
+};
 
 const ViewerAvatars = ({ viewerAvatarIndex, viewerCount }) => {
   const visibleAvatars = Array.from(
@@ -590,6 +625,17 @@ MobileViewerPanel.propTypes = {
   onChatOpen: PropTypes.func.isRequired,
   viewerAvatarIndex: PropTypes.number.isRequired,
   viewerCount: PropTypes.number.isRequired,
+};
+
+ParallaxSection.propTypes = {
+  children: PropTypes.node.isRequired,
+  className: PropTypes.string,
+  contentClassName: PropTypes.string,
+  id: PropTypes.string.isRequired,
+  sectionRef: PropTypes.shape({
+    current: PropTypes.any,
+  }).isRequired,
+  strength: PropTypes.number,
 };
 
 SidebarUtilities.propTypes = {
