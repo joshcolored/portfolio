@@ -1,6 +1,6 @@
 import PropTypes from "prop-types";
 import { FaApple, FaGooglePlay } from "react-icons/fa";
-import { FiArrowUpRight } from "react-icons/fi";
+import { FiArrowUpRight, FiGlobe } from "react-icons/fi";
 
 const VerticalAccordion = () => {
   return (
@@ -100,6 +100,43 @@ const FeaturedProjectCard = ({ project }) => {
 };
 
 const StoreBadge = ({ store }) => {
+  if (store.type === "website") {
+    return (
+      <a
+        href={store.href}
+        className="inline-flex min-h-[42px] items-center gap-2 rounded-md border border-[var(--ink)] bg-[var(--ink)] px-3 py-2 text-[var(--background)] transition hover:-translate-y-0.5 hover:opacity-85"
+        target="_blank"
+        rel="noreferrer"
+        aria-label="Visit Krzene website"
+      >
+        <FiGlobe className="text-lg" aria-hidden="true" />
+        <span className="font-['Geist_Mono',ui-monospace,monospace] text-xs font-semibold">
+          Visit website
+        </span>
+      </a>
+    );
+  }
+
+  if (store.type === "testflight") {
+    return (
+      <a
+        href={store.href}
+        className="inline-flex min-w-[116px] items-center gap-2 rounded-md border border-[var(--ink)] bg-[var(--ink)] px-3 py-2 text-[var(--background)] transition hover:-translate-y-0.5 hover:opacity-85"
+        target="_blank"
+        rel="noreferrer"
+        aria-label="Join the Krzene beta on TestFlight"
+      >
+        <FaApple className="text-lg" aria-hidden="true" />
+        <span className="leading-none">
+          <span className="block font-['Geist_Mono',ui-monospace,monospace] text-[0.48rem] uppercase tracking-[0.08em] opacity-75">
+            Join the beta
+          </span>
+          <span className="block text-xs font-semibold">TestFlight</span>
+        </span>
+      </a>
+    );
+  }
+
   const isApple = store.type === "app-store";
   const Icon = isApple ? FaApple : FaGooglePlay;
   const content = (
@@ -233,6 +270,25 @@ const isImageLogo = (logo) => {
 };
 
 const featuredProjects = [
+  {
+    title: "Krzene : Cinematic Streaming",
+    eyebrow: "Streaming platform",
+    description:
+      "Krzene is a cinematic streaming interface built with Next.js. It combines a TMDB-powered catalog, CineSrc playback, Google authentication, multiple viewer profiles, and separate cloud-synced libraries for every profile.",
+    logo: "/krzene-logo.png",
+    logoClass: "bg-[#ed1428] text-white",
+    stores: [
+      {
+        type: "website",
+        href: "https://krzene.site",
+      },
+      {
+        type: "testflight",
+        href: "https://testflight.apple.com/join/ZWXbXR8M",
+      },
+    ],
+    featuredIn: ["Next.js", "React", "TMDB", "CineSrc", "Supabase"],
+  },
   {
     title: "PaSakay : Mobility & Delivery",
     eyebrow: "Travel app",
