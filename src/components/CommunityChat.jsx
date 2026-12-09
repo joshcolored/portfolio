@@ -5,6 +5,7 @@ import { FiMessageSquare, FiX } from "react-icons/fi";
 const CHAT_NAME_KEY = "portfolio-community-chat-name";
 const CHAT_FALLBACK_KEY = "portfolio-community-chat-fallback";
 const CHAT_REFRESH_MS = 3000;
+const CHAT_REQUEST_TIMEOUT_MS = 8000;
 const chatAvatarPool = [
   { name: "Cat", src: "/live-viewer-avatars/cat.png" },
   { name: "Dog", src: "/live-viewer-avatars/dog.png" },
@@ -42,21 +43,51 @@ const formatTimeAgo = (value) => {
   return `${Math.floor(diffHours / 24)}d ago`;
 };
 
+const isChatMessage = (item) =>
+  typeof item?.id === "string" && typeof item.name === "string" &&
+  typeof item.message === "string" && typeof item.createdAt === "string" &&
+  Number.isFinite(Date.parse(item.createdAt));
+
 const readFallbackMessages = () => {
   try {
     const parsed = JSON.parse(localStorage.getItem(CHAT_FALLBACK_KEY) || "[]");
-    return Array.isArray(parsed) ? parsed : [];
+    return Array.isArray(parsed) ? parsed.filter(isChatMessage) : [];
   } catch {
     return [];
   }
 };
 
-const writeFallbackMessages = (messages) => {
-  localStorage.setItem(CHAT_FALLBACK_KEY, JSON.stringify(messages));
+const requestMessages = async (options, controller = new AbortController()) => {
+  const timeout = window.setTimeout(() => controller.abort(), CHAT_REQUEST_TIMEOUT_MS);
+
+  try {
+    const response = await fetch("/api/community-chat", {
+      cache: "no-store",
+      ...options,
+      headers: { Accept: "application/json", ...options?.headers },
+      signal: controller.signal,
+    });
+    const contentType = response.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase();
+
+    if (!response.ok || contentType !== "application/json") {
+      throw new Error("Community chat is unavailable.");
+    }
+
+    const data = await response.json();
+    if (!Array.isArray(data?.messages) || !data.messages.every(isChatMessage)) {
+      throw new Error("Invalid community chat response.");
+    }
+
+    return data.messages;
+  } finally {
+    window.clearTimeout(timeout);
+  }
 };
 
 const CommunityChat = ({ open, onClose }) => {
-  const [messages, setMessages] = useState([]);
+  const [sharedMessages, setSharedMessages] = useState([]);
+  const [localMessages, setLocalMessages] = useState([]);
+  const [connection, setConnection] = useState("checking");
   const [name, setName] = useState("");
   const [draftName, setDraftName] = useState("");
   const [message, setMessage] = useState("");
@@ -65,6 +96,11 @@ const CommunityChat = ({ open, onClose }) => {
   const dialogRef = useRef(null);
   const messageInputRef = useRef(null);
   const messagesRef = useRef(null);
+  const sharedIds = new Set(sharedMessages.map(({ id }) => id));
+  const messages = [
+    ...sharedMessages,
+    ...localMessages.filter(({ id }) => !sharedIds.has(id)).map((item) => ({ ...item, local: true })),
+  ].sort((first, second) => Date.parse(first.createdAt) - Date.parse(second.createdAt));
   const latestMessageId = messages[messages.length - 1]?.id;
 
   useEffect(() => {
@@ -76,44 +112,56 @@ const CommunityChat = ({ open, onClose }) => {
   useEffect(() => {
     if (!open) return;
 
-    const storedName = localStorage.getItem(CHAT_NAME_KEY) || "";
-    setName(storedName);
-    setDraftName(storedName);
+    try {
+      const storedName = localStorage.getItem(CHAT_NAME_KEY);
+      if (storedName) {
+        setName(storedName);
+        setDraftName(storedName);
+      }
+    } catch {
+      // The name can still be used for this session when storage is unavailable.
+    }
+    setLocalMessages(readFallbackMessages());
+    setConnection("checking");
     setError("");
     setMessage("");
-    loadMessages();
   }, [open]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || loading) return;
 
-    const interval = window.setInterval(loadMessages, CHAT_REFRESH_MS);
+    let stopped = false;
+    let controller;
+    let nextPoll;
 
-    return () => window.clearInterval(interval);
-  }, [open]);
+    const loadMessages = async () => {
+      controller = new AbortController();
+      try {
+        const messages = await requestMessages(undefined, controller);
+        if (stopped) return;
+        setSharedMessages(messages);
+        setConnection("online");
+      } catch {
+        if (stopped) return;
+        setConnection("offline");
+      }
+      nextPoll = window.setTimeout(loadMessages, CHAT_REFRESH_MS);
+    };
+
+    loadMessages();
+
+    return () => {
+      stopped = true;
+      controller.abort();
+      window.clearTimeout(nextPoll);
+    };
+  }, [open, loading]);
 
   useEffect(() => {
     if (open && messagesRef.current) {
       messagesRef.current.scrollTop = messagesRef.current.scrollHeight;
     }
   }, [latestMessageId, open]);
-
-  const loadMessages = async () => {
-    try {
-      const response = await fetch("/api/community-chat");
-      if (!response.ok) throw new Error("Unable to load community chat.");
-      const data = await response.json();
-      setMessages(data.messages || []);
-    } catch (fetchError) {
-      const fallbackMessages = readFallbackMessages();
-      setMessages(fallbackMessages);
-      setError(
-        fallbackMessages.length
-          ? ""
-          : `${fetchError.message} Local fallback is ready.`
-      );
-    }
-  };
 
   const handleNameSubmit = (event) => {
     event.preventDefault();
@@ -124,7 +172,11 @@ const CommunityChat = ({ open, onClose }) => {
       return;
     }
 
-    localStorage.setItem(CHAT_NAME_KEY, nextName);
+    try {
+      localStorage.setItem(CHAT_NAME_KEY, nextName);
+    } catch {
+      // The dialog can continue without saving the name between visits.
+    }
     setName(nextName);
     setError("");
     window.setTimeout(() => messageInputRef.current?.focus(), 50);
@@ -134,38 +186,39 @@ const CommunityChat = ({ open, onClose }) => {
     event.preventDefault();
     const nextMessage = message.trim();
 
-    if (!nextMessage) return;
+    if (!nextMessage || loading) return;
+
+    const id = window.crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
     setLoading(true);
     setError("");
 
     try {
-      const response = await fetch("/api/community-chat", {
+      const messages = await requestMessages({
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, message: nextMessage }),
+        body: JSON.stringify({ id, name, message: nextMessage }),
       });
 
-      if (!response.ok) {
-        const data = await response.json();
-        throw new Error(data.error || "Unable to save message.");
-      }
-
-      const data = await response.json();
-      setMessages(data.messages || []);
+      setSharedMessages(messages);
+      setConnection("online");
       setMessage("");
-    } catch (fetchError) {
+    } catch {
+      setConnection("offline");
       const fallbackMessage = {
-        id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+        id,
         name,
         message: nextMessage,
         createdAt: new Date().toISOString(),
       };
       const fallbackMessages = [...readFallbackMessages(), fallbackMessage];
-      writeFallbackMessages(fallbackMessages);
-      setMessages(fallbackMessages);
-      setMessage("");
-      setError(`${fetchError.message} Saved locally on this device.`);
+      try {
+        localStorage.setItem(CHAT_FALLBACK_KEY, JSON.stringify(fallbackMessages));
+        setLocalMessages(fallbackMessages);
+        setMessage("");
+      } catch {
+        setError("Couldn’t save your message. Your draft is still here.");
+      }
     } finally {
       setLoading(false);
       messageInputRef.current?.focus();
@@ -213,9 +266,14 @@ const CommunityChat = ({ open, onClose }) => {
           tabIndex={0}
           className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6"
         >
-          {messages.length === 0 && (
+          {messages.length === 0 && connection !== "offline" && (
             <p className="text-sm text-[var(--gray-500)]">
-              No messages yet. Start the thread.
+              {connection === "checking" ? "Connecting to chat…" : "No messages yet. Start the thread."}
+            </p>
+          )}
+          {connection === "offline" && (
+            <p className="text-sm text-[var(--gray-600)]" role="status">
+              Community chat is temporarily unavailable. You can save messages on this device.
             </p>
           )}
 
@@ -237,7 +295,7 @@ const CommunityChat = ({ open, onClose }) => {
                 </span>
                 <div className="min-w-0">
                   <p className="break-words font-['Geist_Mono',ui-monospace,monospace] text-xs text-[var(--gray-500)]">
-                    {item.name} · Visitor, PH · {formatTimeAgo(item.createdAt)}
+                    {item.name} · {item.local ? "Only on this device" : "Visitor, PH"} · {formatTimeAgo(item.createdAt)}
                   </p>
                   <p className="mt-1 w-fit break-words rounded-2xl rounded-bl-sm bg-[var(--gray-100)] px-4 py-2 text-sm leading-6">
                     {item.message}
