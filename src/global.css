@@ -254,7 +254,6 @@ html:has(.page-scroll-slider:not([hidden]))::-webkit-scrollbar {
 
   .cursor-tour-note {
     position: absolute;
-    top: 0.875rem;
     width: max-content;
     padding: 0.5rem 0.625rem;
     border-radius: 0.625rem;
@@ -266,8 +265,7 @@ html:has(.page-scroll-slider:not([hidden]))::-webkit-scrollbar {
   }
 
   .cursor-tour-note[data-above="true"] {
-    top: auto;
-    bottom: 0.875rem;
+    transform: translateY(-100%);
   }
 
   .cursor-tour-note > span {

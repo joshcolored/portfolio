@@ -22,11 +22,15 @@ const guidePoint = (target) => {
   const rect = target.getBoundingClientRect();
   const width = Math.min(248, window.innerWidth - 24);
   const dockTop = document.querySelector(".portfolio-dock")?.getBoundingClientRect().top ?? window.innerHeight;
+  const controlsTop = document.querySelector(".cursor-tour-controls")?.getBoundingClientRect().top ?? dockTop;
+  const bottomLimit = Math.min(dockTop, controlsTop);
   const x = clamp(rect.left + 10, 12, window.innerWidth - 24);
   const y = clamp(rect.bottom - 4, 12, window.innerHeight - 24);
   const left = clamp(x + 16, 12, window.innerWidth - width - 12);
+  const above = y > 116 && y + 104 > bottomLimit;
+  const verticalOffset = above ? -Math.max(6, y - bottomLimit + 8) : 14;
 
-  return { x, y, width, offset: left - x, above: y > 116 && y + 104 > dockTop };
+  return { x, y, width, offset: left - x, verticalOffset, above };
 };
 
 const CursorTour = () => {
@@ -208,7 +212,7 @@ const CursorTour = () => {
               <div
                 className="cursor-tour-note"
                 data-above={point.above}
-                style={{ left: point.offset, maxWidth: point.width }}
+                style={{ left: point.offset, top: point.verticalOffset, maxWidth: point.width }}
               >
                 <span>Joshua</span>
                 {currentNote && <p>{currentNote}</p>}
