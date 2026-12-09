@@ -1,5 +1,4 @@
 import PropTypes from "prop-types";
-import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { FiMessageSquare, FiX } from "react-icons/fi";
 
@@ -63,9 +62,16 @@ const CommunityChat = ({ open, onClose }) => {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const nameInputRef = useRef(null);
+  const dialogRef = useRef(null);
   const messageInputRef = useRef(null);
-  const messagesEndRef = useRef(null);
+  const messagesRef = useRef(null);
+  const latestMessageId = messages[messages.length - 1]?.id;
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -76,14 +82,6 @@ const CommunityChat = ({ open, onClose }) => {
     setError("");
     setMessage("");
     loadMessages();
-
-    window.setTimeout(() => {
-      if (storedName) {
-        messageInputRef.current?.focus();
-      } else {
-        nameInputRef.current?.focus();
-      }
-    }, 50);
   }, [open]);
 
   useEffect(() => {
@@ -95,9 +93,10 @@ const CommunityChat = ({ open, onClose }) => {
   }, [open]);
 
   useEffect(() => {
-    if (!open) return;
-    messagesEndRef.current?.scrollIntoView({ block: "end" });
-  }, [messages, open]);
+    if (open && messagesRef.current) {
+      messagesRef.current.scrollTop = messagesRef.current.scrollHeight;
+    }
+  }, [latestMessageId, open]);
 
   const loadMessages = async () => {
     try {
@@ -174,136 +173,129 @@ const CommunityChat = ({ open, onClose }) => {
   };
 
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-[3px]"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
-        >
-          <button
-            aria-label="Close community chat"
-            className="absolute inset-0 cursor-default"
-            onClick={onClose}
-          />
-
-          <motion.section
-            className="absolute bottom-0 left-0 top-0 w-full max-w-xl border-r border-white/10 bg-[#111114]/95 px-5 py-8 text-white shadow-[40px_0_120px_-60px_rgb(0_0_0_/_90%)] lg:left-56 lg:px-8"
-            initial={{ opacity: 0, x: -34 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -24 }}
-            transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
-          >
-        <div className="mb-7 flex items-center justify-between">
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="community-chat-title"
+      className="community-chat fixed inset-0 m-auto max-h-none w-[calc(100%-1.5rem)] max-w-xl overflow-hidden rounded-2xl border border-[var(--gray-200)] bg-[var(--background)] p-0 text-[var(--ink)] shadow-[0_24px_72px_rgb(0_0_0_/_30%)] backdrop:bg-black/60 backdrop:backdrop-blur-[3px]"
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div className="flex max-h-[calc(100dvh-1.5rem-2px)] flex-col">
+        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--gray-200)] px-4 py-4 sm:px-6">
           <div>
-            <p className="micro-label text-white/45">
-              <FiMessageSquare className="mr-2 inline" />
-              {messages.length} messages
+            <h2 id="community-chat-title" className="pixel-title text-2xl sm:text-3xl">
+              Community chat
+            </h2>
+            <p className="micro-label mt-2 flex items-center gap-2">
+              <FiMessageSquare aria-hidden="true" />
+              {messages.length} {messages.length === 1 ? "message" : "messages"}
             </p>
-            <h2 className="pixel-title mt-2 text-4xl">community chat</h2>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="rounded-md border border-white/10 p-2 text-white/60 transition hover:border-white/40 hover:text-white"
-            aria-label="Close"
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-md border border-[var(--gray-200)] text-[var(--gray-600)] transition hover:bg-[var(--gray-100)] hover:text-[var(--ink)]"
+            aria-label="Close community chat"
           >
-            <FiX />
+            <FiX aria-hidden="true" />
           </button>
-        </div>
+        </header>
 
-        <div className="max-h-[58vh] space-y-4 overflow-y-auto pr-2">
+        <div
+          ref={messagesRef}
+          role="region"
+          aria-label="Messages"
+          tabIndex={0}
+          className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6"
+        >
           {messages.length === 0 && (
-            <p className="font-['Geist_Mono',ui-monospace,monospace] text-sm text-white/45">
+            <p className="text-sm text-[var(--gray-500)]">
               No messages yet. Start the thread.
             </p>
           )}
 
-          {messages.map((item, index) => (
-            <article className="flex gap-3" key={item.id}>
-              <span
-                className="mt-5 grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full border border-white/20 bg-white shadow-sm"
-                title={getMessageAvatar(item).name}
-              >
-                <img
-                  src={getMessageAvatar(item).src}
-                  alt=""
-                  className="h-full w-full rounded-full object-contain [image-rendering:pixelated]"
-                  draggable="false"
-                />
-              </span>
-              <div>
-                <p className="font-['Geist_Mono',ui-monospace,monospace] text-xs text-white/45">
-                  {item.name} · Visitor, PH · {formatTimeAgo(item.createdAt)}
-                </p>
-                <p
-                  className={`mt-1 rounded-2xl bg-white/10 px-4 py-2 text-sm leading-6 text-white ${
-                    index % 2 === 0 ? "rounded-tl-sm" : "rounded-bl-sm"
-                  }`}
+          {messages.map((item) => {
+            const avatar = getMessageAvatar(item);
+
+            return (
+              <article className="flex items-end gap-3" key={item.id}>
+                <span
+                  className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full border border-[var(--gray-300)] bg-white"
+                  title={avatar.name}
                 >
-                  {item.message}
-                </p>
-              </div>
-            </article>
-          ))}
-          <div ref={messagesEndRef} />
+                  <img
+                    src={avatar.src}
+                    alt=""
+                    className="h-full w-full rounded-full object-contain [image-rendering:pixelated]"
+                    draggable="false"
+                  />
+                </span>
+                <div className="min-w-0">
+                  <p className="break-words font-['Geist_Mono',ui-monospace,monospace] text-xs text-[var(--gray-500)]">
+                    {item.name} · Visitor, PH · {formatTimeAgo(item.createdAt)}
+                  </p>
+                  <p className="mt-1 w-fit break-words rounded-2xl rounded-bl-sm bg-[var(--gray-100)] px-4 py-2 text-sm leading-6">
+                    {item.message}
+                  </p>
+                </div>
+              </article>
+            );
+          })}
         </div>
 
-        <div className="mt-7 border-t border-white/10 pt-6">
+        <div className="shrink-0 border-t border-[var(--gray-200)] px-4 py-4 sm:px-6">
           {!name ? (
             <form onSubmit={handleNameSubmit}>
-              <p className="font-['Geist_Mono',ui-monospace,monospace] text-sm text-white/80">
-                what&apos;s your name?
-              </p>
-              <div className="mt-4 flex items-center gap-4">
+              <label htmlFor="community-chat-name" className="text-sm text-[var(--gray-600)]">
+                What&apos;s your name?
+              </label>
+              <div className="mt-2 flex items-center gap-2">
                 <input
-                  ref={nameInputRef}
+                  id="community-chat-name"
                   value={draftName}
                   onChange={(event) => setDraftName(event.target.value)}
-                  className="min-w-0 flex-1 bg-transparent font-['Geist_Mono',ui-monospace,monospace] text-lg text-white outline-none placeholder:text-white/35"
-                  placeholder="your name"
+                  className="chat-input"
+                  placeholder="Your name"
                   maxLength={40}
                 />
-                <button className="micro-label text-white/75 hover:text-white">
-                  next -&gt;
-                </button>
+                <button className="chat-submit" type="submit">Next</button>
               </div>
             </form>
           ) : (
             <form onSubmit={handleMessageSubmit}>
-              <p className="font-['Geist_Mono',ui-monospace,monospace] text-sm text-white/80">
-                chatting as <strong>{name}</strong>
+              <p className="break-words text-sm text-[var(--gray-600)]">
+                Chatting as <strong>{name}</strong>
               </p>
-              <div className="mt-4 flex items-center gap-4">
+              <div className="mt-2 flex items-center gap-2">
                 <input
                   ref={messageInputRef}
+                  aria-label="Message"
                   value={message}
                   onChange={(event) => setMessage(event.target.value)}
-                  className="min-w-0 flex-1 bg-transparent font-['Geist_Mono',ui-monospace,monospace] text-lg text-white outline-none placeholder:text-white/35"
-                  placeholder="say something..."
+                  className="chat-input"
+                  placeholder="Say something…"
                   maxLength={240}
                 />
-                <button
-                  disabled={loading}
-                  className="micro-label text-white/75 hover:text-white disabled:opacity-40"
-                >
-                  {loading ? "saving..." : "send ->"}
+                <button className="chat-submit" type="submit" disabled={loading}>
+                  {loading ? "Saving…" : "Send"}
                 </button>
               </div>
             </form>
           )}
 
           {error && (
-            <p className="mt-4 font-['Geist_Mono',ui-monospace,monospace] text-xs text-red-300">
+            <p className="mt-3 text-xs text-red-700 dark:text-red-300" role="alert">
               {error}
             </p>
           )}
         </div>
-          </motion.section>
-        </motion.div>
-      )}
-    </AnimatePresence>
+      </div>
+    </dialog>
   );
 };
 

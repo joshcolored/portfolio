@@ -1,68 +1,72 @@
 import { FaFacebookF, FaGithub } from "react-icons/fa";
-import { FiMail } from "react-icons/fi";
+import { FiCode, FiMail, FiMonitor, FiSmartphone } from "react-icons/fi";
+import { SiGooglegemini, SiOpenai } from "react-icons/si";
 import profileImage from "../assets/profile.png";
+import CursorTour from "./CursorTour";
 
 const AboutContent = () => {
   return (
-    <div className="section-shell">
-      <p className="micro-label mb-5">01 - about</p>
-      <div className="grid items-center gap-10 md:grid-cols-[0.95fr_1.2fr]">
-        <div className="profile-frame entrance">
-          <img
-            src={profileImage}
-            alt="Joshua C. Grijaldo"
-            className="h-full w-full object-cover grayscale"
-          />
-          <div className="profile-halftone" />
+    <>
+      <div className="entrance">
+        <p className="micro-label mb-5">About</p>
+        <h1 className="pixel-title text-balance text-[clamp(2.5rem,5.5vw,3.75rem)]">
+          Joshua Grijaldo
+        </h1>
+        <p className="mt-6 max-w-xl text-pretty text-lg/loose text-[var(--gray-600)] md:text-xl/loose">
+          I&apos;m a <strong className="about-pill"><FiCode aria-hidden="true" />software developer</strong>.
+          I build modern{" "}
+          <strong className="about-pill"><FiMonitor aria-hidden="true" />web</strong>{" & "}
+          <strong className="about-pill"><FiSmartphone aria-hidden="true" />mobile apps</strong>,
+          and these days I&apos;m focused on{" "}
+          <strong className="about-pill">
+            <SiOpenai title="OpenAI" aria-hidden="true" />
+            <SiGooglegemini title="Google Gemini" aria-hidden="true" />
+            generative AI<span className="sr-only"> with OpenAI and Google Gemini</span>
+          </strong>.
+        </p>
+
+        <div className="mt-8 flex flex-wrap gap-3 font-['Geist_Mono',ui-monospace,monospace] text-xs uppercase tracking-[0.1em]">
+          <a
+            href="#projects"
+            className="rounded-md bg-[var(--ink)] px-4 py-2 text-[var(--background)] transition hover:opacity-80"
+          >
+            View projects
+          </a>
+          <a
+            href="/resume.pdf"
+            download="resume-grijaldo-joshua.pdf"
+            className="rounded-md border border-[var(--gray-300)] px-4 py-2 transition hover:border-[var(--ink)]"
+          >
+            Resume
+          </a>
+          <CursorTour />
         </div>
 
-        <div className="entrance" style={{ animationDelay: "120ms" }}>
-          <h2 className="pixel-title text-5xl md:text-6xl">Joshua Grijaldo</h2>
-          <div className="mt-7 space-y-5 text-base leading-7 text-[var(--gray-600)] md:text-lg">
-            <p>
-              I am a Software Engineer specializing in full-stack web
-              development, cloud infrastructure, and DevOps practices. I build
-              and deploy scalable web applications from scratch, focused on
-              performance, reliability, and real-world usability.
-            </p>
-            <p>
-              My experience covers the full development lifecycle, from
-              designing user interfaces and backend systems to deploying and
-              maintaining applications in cloud environments.
-            </p>
-            <p>
-              Right now I work with React, Laravel, REST APIs, Firebase, Linux
-              servers, Cloudflare, GitHub workflows, and SEO tooling to build
-              efficient systems that are easy to operate.
-            </p>
-          </div>
-
-          <div className="mt-8 flex flex-wrap gap-x-5 gap-y-3 font-['Geist_Mono',ui-monospace,monospace] text-xs text-[var(--gray-500)]">
-            <a
-              className="inline-flex items-center gap-2 underline"
-              href="https://www.github.com/joshcolored"
-            >
-              <FaGithub aria-hidden="true" />
-              <span>github -&gt;</span>
-            </a>
-            <a
-              className="inline-flex items-center gap-2 underline"
-              href="https://www.facebook.com/hekiahhhh"
-            >
-              <FaFacebookF aria-hidden="true" />
-              <span>facebook -&gt;</span>
-            </a>
-            <a
-              className="inline-flex items-center gap-2 underline"
-              href="mailto:grijaldo.joshua29@gmail.com"
-            >
-              <FiMail aria-hidden="true" />
-              <span>email</span>
-            </a>
-          </div>
+        <div className="mt-6 flex flex-wrap gap-x-5 gap-y-3 font-['Geist_Mono',ui-monospace,monospace] text-xs text-[var(--gray-500)]">
+          <a className="inline-flex items-center gap-2 underline" href="https://github.com/joshcolored">
+            <FaGithub aria-hidden="true" />
+            GitHub
+          </a>
+          <a className="inline-flex items-center gap-2 underline" href="https://www.facebook.com/hekiahhhh">
+            <FaFacebookF aria-hidden="true" />
+            Facebook
+          </a>
+          <a className="inline-flex items-center gap-2 underline" href="mailto:grijaldo.joshua29@gmail.com">
+            <FiMail aria-hidden="true" />
+            Email
+          </a>
         </div>
       </div>
-    </div>
+
+      <div className="profile-frame entrance rounded-2xl" style={{ animationDelay: "120ms" }}>
+        <img
+          src={profileImage}
+          alt="Joshua C. Grijaldo"
+          className="h-full w-full object-cover grayscale"
+        />
+        <div className="profile-halftone" />
+      </div>
+    </>
   );
 };
 

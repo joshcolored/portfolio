@@ -7,7 +7,7 @@ const experience = [
       {
         title: "Software Engineer",
         type: "Full-time",
-        dates: "Feb 2025 - Present",
+        dates: "Feb 2025 - Dec 2026",
         body:
           "Designing and developing full-stack web applications from scratch using React, Laravel, and REST APIs, with a focus on performance, scalability, and clean architecture.",
         tags: ["Software Development", "Full-Stack Development", "+9 skills"],
@@ -75,7 +75,7 @@ const Experience = () => {
   return (
     <div className="section-shell max-w-[48rem]">
       <div className="mb-10">
-        <p className="micro-label mb-5">03 - experience</p>
+        <p className="micro-label mb-5">02 - experience</p>
         <h2 className="pixel-title text-4xl">experience</h2>
         <p className="mt-7 max-w-2xl text-sm leading-7 text-[var(--gray-600)]">
           Professional work across software engineering, web development,

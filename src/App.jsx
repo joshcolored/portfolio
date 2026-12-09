@@ -1,32 +1,47 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import PropTypes from "prop-types";
 import {
-  AnimatePresence,
   motion,
   useReducedMotion,
   useScroll,
   useTransform,
 } from "framer-motion";
 import AboutContent from "./components/AboutContent";
-import BubbleText from "./components/BubbleText";
 import Chip from "./components/Chip";
 import CommunityChat from "./components/CommunityChat";
 import Experience from "./components/Experience";
-import ShuffleGrid from "./components/ShuffleGrid";
+import GithubContributions from "./components/GithubContributions";
+import { AffiliationsPage, AffiliationsSummary } from "./components/PortfolioAffiliations";
 import TechStack from "./components/TechStack";
 import TypingTest from "./components/TypingTest";
 import VerticalAccordion from "./components/VerticalAccordion";
+import useInterfaceSounds from "./useInterfaceSounds";
 import {
+  FiArrowUp,
+  FiBriefcase,
+  FiFolder,
+  FiLayers,
   FiMail,
   FiMessageSquare,
   FiMonitor,
   FiMoon,
+  FiMoreHorizontal,
   FiSun,
+  FiUser,
   FiUsers,
+  FiVolume2,
+  FiVolumeX,
 } from "react-icons/fi";
 import { MdKeyboard } from "react-icons/md";
 
-const tabs = ["Home", "About", "Tech Stack", "Experience", "Projects"];
+const tabs = [
+  { id: "about", text: "About", icon: FiUser },
+  { id: "experience", text: "Experience", icon: FiBriefcase },
+  { id: "tech-stack", text: "Tech Stack", icon: FiLayers },
+  { id: "projects", text: "Projects", icon: FiFolder },
+  { id: "affiliations", text: "Affiliations", icon: FiUsers },
+];
 const VIEWER_ID_KEY = "portfolio-viewer-id";
 const VIEWER_AVATAR_KEY = "portfolio-viewer-sprite-avatar";
 const VIEWER_HEARTBEAT_MS = 10000;
@@ -51,22 +66,26 @@ const getInitialTheme = () => {
 };
 
 const App = () => {
-  const [selected, setSelected] = useState(tabs[0]);
+  const isAffiliationsPage = /^\/affiliations\/?$/.test(window.location.pathname);
+  const sectionBase = isAffiliationsPage ? "/" : "";
+  const [selected, setSelected] = useState(isAffiliationsPage ? "affiliations" : tabs[0].id);
+  const [showBackToTop, setShowBackToTop] = useState(false);
   const [theme, setTheme] = useState(getInitialTheme);
   const [chatOpen, setChatOpen] = useState(false);
-  const [themeTransition, setThemeTransition] = useState(null);
   const [typingOpen, setTypingOpen] = useState(false);
-  const [mobileViewerOpen, setMobileViewerOpen] = useState(false);
   const [viewerCount, setViewerCount] = useState(1);
   const [viewerAvatarIndex, setViewerAvatarIndex] = useState(0);
+  const { soundsEnabled, toggleSounds } = useInterfaceSounds();
 
-  const homeRef = useRef(null);
+  const themeRevealRef = useRef(null);
+  const mastheadLinkRef = useRef(null);
+  const scrollSliderRef = useRef(null);
   const aboutRef = useRef(null);
-  const techRef = useRef(null);
   const experienceRef = useRef(null);
+  const techRef = useRef(null);
   const projectRef = useRef(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = document.documentElement;
     const media = window.matchMedia("(prefers-color-scheme: dark)");
 
@@ -83,16 +102,6 @@ const App = () => {
       media.removeEventListener("change", applyTheme);
     };
   }, [theme]);
-
-  useEffect(() => {
-    if (!themeTransition) return;
-
-    const transitionTimer = window.setTimeout(() => {
-      setThemeTransition(null);
-    }, 720);
-
-    return () => window.clearTimeout(transitionTimer);
-  }, [themeTransition]);
 
   useEffect(() => {
     const existingViewerId = localStorage.getItem(VIEWER_ID_KEY);
@@ -151,6 +160,8 @@ const App = () => {
   }, []);
 
   useEffect(() => {
+    if (chatOpen) return;
+
     const handleShortcut = (event) => {
       if (event.altKey && event.key.toLowerCase() === "j") {
         event.preventDefault();
@@ -160,247 +171,212 @@ const App = () => {
 
     window.addEventListener("keydown", handleShortcut);
     return () => window.removeEventListener("keydown", handleShortcut);
-  }, []);
+  }, [chatOpen]);
 
   useEffect(() => {
-    const sectionRefs = [
-      { tab: "Home", ref: homeRef },
-      { tab: "About", ref: aboutRef },
-      { tab: "Tech Stack", ref: techRef },
-      { tab: "Experience", ref: experienceRef },
-      { tab: "Projects", ref: projectRef },
-    ];
+    if (isAffiliationsPage) {
+      document.title = "Affiliations | Joshua Grijaldo";
+    }
 
-    const updateSelectedSection = () => {
+    const sections = isAffiliationsPage
+      ? []
+      : tabs.map(({ id }) => ({ id, element: document.getElementById(id) }));
+
+    const updateScrollState = () => {
+      const scrollTop = window.scrollY;
+      const scrollEnd = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      const slider = scrollSliderRef.current;
+
+      if (slider) {
+        slider.max = String(scrollEnd);
+        slider.value = String(scrollTop);
+        slider.hidden = scrollEnd === 0;
+      }
+
+      setShowBackToTop(scrollTop > 160);
+      if (isAffiliationsPage) return;
+
+      if (scrollEnd > 0 && scrollTop >= scrollEnd - 2) {
+        setSelected(tabs[tabs.length - 1].id);
+        return;
+      }
+
       const marker = window.innerHeight * 0.35;
-      const currentSection = sectionRefs.reduce((current, section) => {
-        const top = section.ref.current?.getBoundingClientRect().top ?? Infinity;
+      const currentId = sections.reduce((current, { id, element }) => {
+        const top = element?.getBoundingClientRect().top ?? Infinity;
 
-        return top <= marker ? section : current;
-      }, sectionRefs[0]);
+        return top <= marker ? id : current;
+      }, tabs[0].id);
 
-      setSelected(currentSection.tab);
+      setSelected(currentId);
     };
 
-    updateSelectedSection();
-    window.addEventListener("scroll", updateSelectedSection, { passive: true });
-    window.addEventListener("resize", updateSelectedSection);
+    const initialAnchor = document.getElementById(window.location.hash.slice(1));
+    if (window.scrollY === 0) initialAnchor?.scrollIntoView({ behavior: "instant" });
+    updateScrollState();
+    window.addEventListener("scroll", updateScrollState, { passive: true });
+    window.addEventListener("resize", updateScrollState);
+    const layoutObserver = new ResizeObserver(updateScrollState);
+    layoutObserver.observe(document.body);
 
     return () => {
-      window.removeEventListener("scroll", updateSelectedSection);
-      window.removeEventListener("resize", updateSelectedSection);
+      window.removeEventListener("scroll", updateScrollState);
+      window.removeEventListener("resize", updateScrollState);
+      layoutObserver.disconnect();
     };
-  }, []);
+  }, [isAffiliationsPage]);
 
-  const scrollToSection = (ref) => {
-    ref.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
+  const handleBackToTop = (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 
-  const handleTabClick = (tab) => {
-    setSelected(tab);
-    const refs = {
-      Home: homeRef,
-      About: aboutRef,
-      "Tech Stack": techRef,
-      Experience: experienceRef,
-      Projects: projectRef,
-    };
-    scrollToSection(refs[tab]);
-  };
+    event.preventDefault();
+    if (event.detail === 0) mastheadLinkRef.current?.focus({ preventScroll: true });
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: reduceMotion ? "instant" : "smooth" });
 
-  const animateThemeSwitch = (nextTheme, origin) => {
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const shouldUseDark =
-      nextTheme === "dark" || (nextTheme === "system" && media.matches);
-
-    setThemeTransition({
-      color: shouldUseDark ? "#0c0c0f" : "#ffffff",
-      id: Date.now(),
-      x: origin?.x ?? window.innerWidth / 2,
-      y: origin?.y ?? window.innerHeight / 2,
-    });
-    setTheme(nextTheme);
+    if (window.location.hash !== "#home") {
+      window.history.pushState(window.history.state, "", "#home");
+    }
   };
 
   const selectTheme = (nextTheme, event) => {
-    const rect = event.currentTarget.getBoundingClientRect();
-    animateThemeSwitch(nextTheme, {
-      x: rect.left + rect.width / 2,
-      y: rect.top + rect.height / 2,
-    });
-  };
+    const root = document.documentElement;
+    const systemIsDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    const shouldUseDark = nextTheme === "dark" || (nextTheme === "system" && systemIsDark);
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  const downloadResume = () => {
-    const anchorElement = document.createElement("a");
-    anchorElement.href = "/resume.pdf";
-    anchorElement.download = "resume-grijaldo-joshua.pdf";
-    document.body.appendChild(anchorElement);
-    anchorElement.click();
-    document.body.removeChild(anchorElement);
+    themeRevealRef.current?.skipTransition();
+    themeRevealRef.current = null;
+
+    const updateTheme = () => {
+      root.classList.toggle("dark", shouldUseDark);
+      flushSync(() => setTheme(nextTheme));
+    };
+
+    const clearReveal = () => {
+      root.classList.remove("theme-reveal");
+      delete root.dataset.themeReveal;
+      root.style.removeProperty("--theme-reveal-start");
+      root.style.removeProperty("--theme-reveal-end");
+    };
+
+    if (!document.startViewTransition || reduceMotion || shouldUseDark === root.classList.contains("dark")) {
+      clearReveal();
+      updateTheme();
+      return;
+    }
+
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const edges = [y, innerWidth - x, innerHeight - y, x];
+    const halfSide = Math.ceil(Math.max(...edges));
+    root.style.setProperty("--theme-reveal-start", `inset(${edges.map((edge) => `${edge}px`).join(" ")})`);
+    root.style.setProperty("--theme-reveal-end", `inset(${edges.map((edge) => `${edge - halfSide}px`).join(" ")})`);
+    root.dataset.themeReveal = shouldUseDark ? "dark" : "light";
+    root.classList.add("theme-reveal");
+
+    const reveal = document.startViewTransition(() => {
+      if (themeRevealRef.current === reveal) updateTheme();
+    });
+    themeRevealRef.current = reveal;
+
+    reveal.ready.catch(() => {});
+    const finishReveal = () => {
+      if (themeRevealRef.current !== reveal) return;
+
+      clearReveal();
+      themeRevealRef.current = null;
+    };
+    reveal.finished.then(finishReveal, finishReveal);
   };
 
   return (
-    <div className="min-h-screen bg-[var(--background)] text-[var(--ink)]">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-56 flex-col border-r border-[var(--gray-200)] bg-[color-mix(in_srgb,var(--background)_92%,transparent)] px-5 py-7 backdrop-blur lg:flex">
-        <div>
-          <a href="#home" className="pixel-title block text-3xl no-underline">
-            joshcolored
-          </a>
-          <p className="micro-label mt-3">web developer</p>
-
-          <nav className="mt-12 space-y-2 border-y border-[var(--gray-200)] py-6">
-            {tabs.map((tab) => (
-              <Chip
-                key={tab}
-                onClick={() => handleTabClick(tab)}
-                selected={selected === tab}
-                text={tab}
-              />
-            ))}
-          </nav>
-        </div>
-
-        <SidebarUtilities
-          onChatOpen={() => setChatOpen(true)}
-          onThemeSelect={selectTheme}
-          onTypingOpen={() => setTypingOpen(true)}
-          theme={theme}
-          viewerAvatarIndex={viewerAvatarIndex}
-          viewerCount={viewerCount}
-        />
-      </aside>
-
-      <header className="sticky top-0 z-40 border-b border-[var(--gray-200)] bg-[color-mix(in_srgb,var(--background)_90%,transparent)] px-4 py-3 backdrop-blur lg:hidden">
-        <div className="mx-auto flex max-w-4xl items-center justify-between gap-3">
-          <a href="#home" className="pixel-title text-2xl no-underline">
-            joshcolored
-          </a>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setMobileViewerOpen((isOpen) => !isOpen)}
-              className={`rounded-md border border-[var(--gray-200)] p-2 transition ${
-                mobileViewerOpen
-                  ? "bg-[var(--ink)] text-[var(--background)]"
-                  : "text-[var(--gray-500)] hover:text-[var(--ink)]"
-              }`}
-              aria-expanded={mobileViewerOpen}
-              aria-label="Show live viewers"
-            >
-              <FiUsers />
-            </button>
-            <button
-              onClick={() => setChatOpen(true)}
-              className="rounded-md border border-[var(--gray-200)] p-2 text-[var(--gray-500)] transition hover:text-[var(--ink)]"
-              aria-label="Open community chat"
-            >
-              <FiMessageSquare />
-            </button>
-            <button
-              onClick={() => setTypingOpen(true)}
-              className="rounded-md border border-[var(--gray-200)] p-2 text-[var(--gray-500)] transition hover:text-[var(--ink)]"
-              aria-label="Open typing test"
-            >
-              <MdKeyboard />
-            </button>
-            <ThemeSelector onThemeSelect={selectTheme} theme={theme} />
+    <div id="home" className="portfolio-page min-h-screen bg-[var(--background)] text-[var(--ink)]">
+      <header className="site-masthead">
+        <a ref={mastheadLinkRef} href={`${sectionBase}#home`} className="pixel-title text-2xl no-underline">
+          Joshua Grijaldo
+        </a>
+        <div className="masthead-meta">
+          <p className="micro-label whitespace-nowrap">Software Developer</p>
+          <div className="masthead-viewers">
+            <ViewerAvatars viewerAvatarIndex={viewerAvatarIndex} viewerCount={viewerCount} />
+            <ViewerCountText viewerCount={viewerCount} />
           </div>
         </div>
-        <AnimatePresence initial={false}>
-          {mobileViewerOpen && (
-            <MobileViewerPanel
-              onChatOpen={() => setChatOpen(true)}
-              viewerAvatarIndex={viewerAvatarIndex}
-              viewerCount={viewerCount}
-            />
-          )}
-        </AnimatePresence>
-        <nav className="mx-auto mt-3 flex max-w-4xl gap-2 overflow-x-auto">
-          {tabs.map((tab) => (
-            <Chip
-              key={tab}
-              onClick={() => handleTabClick(tab)}
-              selected={selected === tab}
-              showArrow={false}
-              text={tab}
-            />
-          ))}
-        </nav>
       </header>
 
-      <main className="overflow-hidden lg:pl-56">
-        <ParallaxSection
-          id="home"
-          sectionRef={homeRef}
-          className="section-shell min-h-screen pt-12"
-          contentClassName="grid min-h-[calc(100vh-7rem)] items-center gap-10 md:grid-cols-[1fr_0.85fr]"
-          strength={46}
-        >
-          <div className="entrance">
-            <p className="micro-label mb-5">00 - available for work</p>
-            <BubbleText />
-            <p className="mt-6 max-w-2xl text-base leading-7 text-[var(--gray-600)] md:text-lg">
-              I am Joshua C. Grijaldo, a web developer shaping clear, useful
-              interfaces with React, Tailwind CSS, and a patient eye for the
-              details that make software feel calm.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <button
-                onClick={() => handleTabClick("Projects")}
-                className="rounded-md bg-[var(--ink)] px-4 py-2 font-['Geist_Mono',ui-monospace,monospace] text-xs uppercase tracking-[0.1em] text-[var(--background)] transition hover:opacity-80"
-              >
-                View projects
-              </button>
-              <button
-                onClick={downloadResume}
-                className="rounded-md border border-[var(--gray-300)] px-4 py-2 font-['Geist_Mono',ui-monospace,monospace] text-xs uppercase tracking-[0.1em] text-[var(--ink)] transition hover:border-[var(--ink)]"
-              >
-                Resume
-              </button>
-            </div>
-          </div>
+      <div className="portfolio-dock">
+        <nav className="dock-nav" aria-label="Portfolio sections">
+          {tabs.map(({ id, text, icon: Icon }) => {
+            const href = isAffiliationsPage && id === "affiliations"
+              ? "/affiliations"
+              : `${sectionBase}#${id}`;
 
-          <div className="entrance relative" style={{ animationDelay: "120ms" }}>
-            <div className="halftone absolute -right-6 -top-8 h-44 w-44" />
-            <ShuffleGrid />
-          </div>
-        </ParallaxSection>
+            return (
+              <Chip key={id} href={href} selected={selected === id} text={text}>
+                <Icon aria-hidden="true" />
+              </Chip>
+            );
+          })}
+        </nav>
+        <DockUtilities
+          onChatOpen={() => setChatOpen(true)}
+          onSoundToggle={toggleSounds}
+          onThemeSelect={selectTheme}
+          onTypingOpen={() => setTypingOpen(true)}
+          soundsEnabled={soundsEnabled}
+          theme={theme}
+        />
+      </div>
 
-        <ParallaxSection id="about" sectionRef={aboutRef} className="section-rule">
-          <AboutContent />
-        </ParallaxSection>
+      <main className="portfolio-main overflow-hidden">
+        {isAffiliationsPage ? <AffiliationsPage /> : (
+          <>
+            <ParallaxSection
+              id="about"
+              sectionRef={aboutRef}
+              className="section-shell portfolio-hero"
+              contentClassName="grid items-center gap-10 md:grid-cols-[1.15fr_0.85fr]"
+            >
+              <AboutContent />
+            </ParallaxSection>
 
-        <ParallaxSection id="tech-stack" sectionRef={techRef} className="section-rule">
-          <TechStack />
-        </ParallaxSection>
+            <ParallaxSection id="experience" sectionRef={experienceRef} className="section-rule">
+              <Experience />
+            </ParallaxSection>
 
-        <ParallaxSection id="experience" sectionRef={experienceRef} className="section-rule">
-          <Experience />
-        </ParallaxSection>
+            <ParallaxSection id="tech-stack" sectionRef={techRef} className="section-rule">
+              <TechStack />
+            </ParallaxSection>
 
-        <ParallaxSection id="projects" sectionRef={projectRef} className="section-rule">
-          <VerticalAccordion />
-        </ParallaxSection>
+            <ParallaxSection id="projects" sectionRef={projectRef} className="section-rule">
+              <VerticalAccordion />
+            </ParallaxSection>
+
+            <AffiliationsSummary />
+            <GithubContributions />
+          </>
+        )}
       </main>
 
-      <AnimatePresence>
-        {themeTransition && (
-          <motion.div
-            key={themeTransition.id}
-            className="pointer-events-none fixed inset-0 z-[45]"
-            style={{ backgroundColor: themeTransition.color }}
-            initial={{
-              clipPath: `circle(0% at ${themeTransition.x}px ${themeTransition.y}px)`,
-              opacity: 0.92,
-            }}
-            animate={{
-              clipPath: `circle(150% at ${themeTransition.x}px ${themeTransition.y}px)`,
-              opacity: 0,
-            }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.62, ease: [0.16, 1, 0.3, 1] }}
-          />
-        )}
-      </AnimatePresence>
+      <input
+        ref={scrollSliderRef}
+        className="page-scroll-slider"
+        type="range"
+        min={0}
+        step="any"
+        defaultValue={0}
+        hidden
+        aria-label="Scroll page"
+        aria-orientation="vertical"
+        onInput={(event) => window.scrollTo({ top: event.currentTarget.valueAsNumber, behavior: "instant" })}
+      />
+      {showBackToTop && (
+        <a href="#home" className="back-to-top" onClick={handleBackToTop} aria-label="Back to top" title="Back to top">
+          <FiArrowUp aria-hidden="true" />
+        </a>
+      )}
       <CommunityChat open={chatOpen} onClose={() => setChatOpen(false)} />
       <TypingTest open={typingOpen} onClose={() => setTypingOpen(false)} />
     </div>
@@ -447,11 +423,11 @@ const ViewerAvatars = ({ viewerAvatarIndex, viewerCount }) => {
   );
 
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex shrink-0 items-center gap-1">
       {visibleAvatars.map((avatar, index) => (
         <span
-          className={`grid h-8 w-8 place-items-center overflow-hidden rounded-full border border-[var(--gray-300)] bg-white shadow-sm ${
-            index > 0 ? "-ml-3" : ""
+          className={`size-6 place-items-center overflow-hidden rounded-full border border-[var(--gray-300)] bg-white ${
+            index > 0 ? "hidden -ml-2 sm:grid" : "grid"
           }`}
           key={`${avatar.name}-${index}`}
           title={avatar.name}
@@ -465,7 +441,7 @@ const ViewerAvatars = ({ viewerAvatarIndex, viewerCount }) => {
         </span>
       ))}
       {viewerCount > 3 && (
-        <span className="-ml-2 rounded-full border border-[var(--gray-300)] bg-[var(--gray-50)] px-2 py-1 font-['Geist_Mono',ui-monospace,monospace] text-[10px] text-[var(--gray-500)]">
+        <span className="-ml-1 hidden rounded-full border border-[var(--gray-300)] bg-[var(--gray-50)] px-1.5 py-0.5 font-['Geist_Mono',ui-monospace,monospace] text-[10px] text-[var(--gray-500)] sm:inline-flex">
           +{viewerCount - 3}
         </span>
       )}
@@ -475,11 +451,9 @@ const ViewerAvatars = ({ viewerAvatarIndex, viewerCount }) => {
 
 const ViewerCountText = ({ viewerCount }) => {
   return (
-    <p className="text-sm">
-      {viewerCount}{" "}
-      <span className="text-[var(--gray-500)]">
-        {viewerCount === 1 ? "person viewing now" : "people viewing now"}
-      </span>
+    <p className="text-balance text-[11px] leading-tight text-[var(--gray-500)] sm:text-xs" role="status">
+      <span className="font-medium text-[var(--ink)]">{viewerCount}</span>{" "}
+      {viewerCount === 1 ? "person viewing now" : "people viewing now"}
     </p>
   );
 };
@@ -487,7 +461,7 @@ const ViewerCountText = ({ viewerCount }) => {
 const ThemeSelector = ({ onThemeSelect, theme }) => {
   return (
     <div
-      className="inline-flex rounded-full border border-[var(--gray-200)] bg-[var(--gray-50)] p-1"
+      className="inline-flex rounded-full border border-[var(--dock-border)] bg-[var(--dock-hover)] p-1"
       aria-label="Theme selector"
       role="group"
     >
@@ -497,8 +471,8 @@ const ThemeSelector = ({ onThemeSelect, theme }) => {
           onClick={(event) => onThemeSelect(id, event)}
           className={`grid h-7 w-7 place-items-center rounded-full transition ${
             theme === id
-              ? "bg-[var(--ink)] text-[var(--background)]"
-              : "text-[var(--gray-500)] hover:text-[var(--ink)]"
+              ? "bg-[var(--dock-active)] text-[var(--dock-surface)]"
+              : "text-[var(--dock-text)] hover:text-[var(--dock-active)]"
           }`}
           aria-label={label}
           aria-pressed={theme === id}
@@ -511,99 +485,122 @@ const ThemeSelector = ({ onThemeSelect, theme }) => {
   );
 };
 
-const ContactBlock = () => {
-  return (
-    <div className="space-y-3 text-sm leading-6 text-[var(--gray-500)]">
-      <p>For work, collabs & everything else, reach me at</p>
-      <a
-        href="mailto:grijaldo.joshua29@gmail.com"
-        className="flex items-center gap-2 break-all font-['Geist_Mono',ui-monospace,monospace] text-xs underline"
-      >
-        <FiMail />
-        grijaldo.joshua29@gmail.com
-      </a>
-    </div>
-  );
-};
-
-const MobileViewerPanel = ({ onChatOpen, viewerAvatarIndex, viewerCount }) => {
-  return (
-    <motion.div
-      className="mx-auto mt-3 max-w-4xl overflow-hidden rounded-xl border border-[var(--gray-200)] bg-[color-mix(in_srgb,var(--background)_96%,transparent)] shadow-[var(--shadow)]"
-      initial={{ height: 0, opacity: 0, y: -8 }}
-      animate={{ height: "auto", opacity: 1, y: 0 }}
-      exit={{ height: 0, opacity: 0, y: -8 }}
-      transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
-    >
-      <div className="space-y-4 p-4">
-        <div>
-          <div className="mb-2">
-            <ViewerAvatars
-              viewerAvatarIndex={viewerAvatarIndex}
-              viewerCount={viewerCount}
-            />
-          </div>
-          <ViewerCountText viewerCount={viewerCount} />
-          <button
-            onClick={onChatOpen}
-            className="micro-label mt-4 flex items-center gap-2 no-underline hover:text-[var(--ink)]"
-          >
-            <FiMessageSquare />
-            community chat
-          </button>
-        </div>
-
-        <div className="border-t border-[var(--gray-200)] pt-4">
-          <ContactBlock />
-        </div>
-      </div>
-    </motion.div>
-  );
-};
-
-const SidebarUtilities = ({
+const DockUtilities = ({
   onChatOpen,
+  onSoundToggle,
   onThemeSelect,
   onTypingOpen,
+  soundsEnabled,
   theme,
-  viewerAvatarIndex,
-  viewerCount,
 }) => {
+  const [menuState, setMenuState] = useState(null);
+  const open = menuState !== null;
+  const utilitiesRef = useRef(null);
+  const triggerRef = useRef(null);
+  const hoverClose = useRef(null);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const closeOnOutsidePress = (event) => {
+      if (!utilitiesRef.current?.contains(event.target)) setMenuState(null);
+    };
+
+    const closeOnEscape = (event) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+
+      event.preventDefault();
+      setMenuState(null);
+      triggerRef.current?.focus();
+    };
+
+    document.addEventListener("pointerdown", closeOnOutsidePress);
+    document.addEventListener("focusin", closeOnOutsidePress);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      window.clearTimeout(hoverClose.current);
+      document.removeEventListener("pointerdown", closeOnOutsidePress);
+      document.removeEventListener("focusin", closeOnOutsidePress);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [open]);
+
+  const handlePointerEnter = (event) => {
+    if (event.pointerType !== "mouse") return;
+
+    window.clearTimeout(hoverClose.current);
+    setMenuState((current) => current ?? "hover");
+  };
+
+  const handlePointerLeave = (event) => {
+    if (event.pointerType !== "mouse" || menuState !== "hover") return;
+
+    hoverClose.current = window.setTimeout(() => {
+      const focused = document.activeElement;
+      if (focused !== triggerRef.current && utilitiesRef.current?.contains(focused)) return;
+
+      setMenuState((current) => current === "hover" ? null : current);
+    }, 180);
+  };
+
+  const openTool = (onOpen) => {
+    setMenuState(null);
+    triggerRef.current?.focus();
+    onOpen();
+  };
+
   return (
-  <div className="mt-auto space-y-5 border-t border-[var(--gray-200)] pt-6">
-    <div className="space-y-2">
+    <div
+      className="dock-utilities"
+      ref={utilitiesRef}
+      onPointerEnter={handlePointerEnter}
+      onPointerLeave={handlePointerLeave}
+    >
       <button
-        onClick={onTypingOpen}
-        className="micro-label flex w-full items-center justify-between rounded-md py-1 text-left hover:text-[var(--ink)]"
+        ref={triggerRef}
+        type="button"
+        className="dock-item dock-more"
+        onClick={() => setMenuState((current) => current === "pinned" ? null : "pinned")}
+        aria-controls="dock-tools"
+        aria-expanded={open}
       >
-        <span>Typing test</span>
-        <span className="rounded border border-[var(--gray-200)] px-1.5 py-0.5">
-          Alt + J
-        </span>
+        <FiMoreHorizontal aria-hidden="true" />
+        <span>More</span>
       </button>
-    </div>
-
-    <div className="border-y border-[var(--gray-200)] py-5">
-      <div className="mb-2">
-        <ViewerAvatars
-          viewerAvatarIndex={viewerAvatarIndex}
-          viewerCount={viewerCount}
-        />
+      <div className="dock-panel" id="dock-tools" hidden={!open}>
+        <div className="py-2">
+          <button type="button" className="dock-tool" onClick={() => openTool(onChatOpen)}>
+            <FiMessageSquare aria-hidden="true" />
+            <span>Community chat</span>
+          </button>
+          <button type="button" className="dock-tool" onClick={() => openTool(onTypingOpen)} aria-keyshortcuts="Alt+J">
+            <MdKeyboard aria-hidden="true" />
+            <span>Typing test</span>
+            <kbd className="ml-auto text-[11px] text-[var(--dock-text)]" aria-hidden="true">Alt + J</kbd>
+          </button>
+          <a className="dock-tool" href="mailto:grijaldo.joshua29@gmail.com">
+            <FiMail aria-hidden="true" />
+            <span>Contact</span>
+          </a>
+        </div>
+        <div className="flex items-center justify-between gap-3 border-t border-[var(--dock-border)] px-3 pb-1 pt-3">
+          <span className="micro-label text-[var(--dock-text)]">Appearance</span>
+          <div className="flex items-center gap-2">
+            <ThemeSelector onThemeSelect={onThemeSelect} theme={theme} />
+            <button
+              type="button"
+              onClick={onSoundToggle}
+              className="grid h-9 w-9 place-items-center rounded-full border border-[var(--dock-border)] text-[var(--dock-text)] transition hover:bg-[var(--dock-hover)] hover:text-[var(--dock-active)]"
+              aria-label="Interface sounds"
+              aria-pressed={soundsEnabled}
+              title={soundsEnabled ? "Mute interface sounds" : "Unmute interface sounds"}
+            >
+              {soundsEnabled ? <FiVolume2 aria-hidden="true" /> : <FiVolumeX aria-hidden="true" />}
+            </button>
+          </div>
+        </div>
       </div>
-      <ViewerCountText viewerCount={viewerCount} />
-      <button
-        onClick={onChatOpen}
-        className="micro-label mt-4 flex items-center gap-2 no-underline hover:text-[var(--ink)]"
-      >
-        <FiMessageSquare />
-        community chat
-      </button>
     </div>
-
-    <ThemeSelector onThemeSelect={onThemeSelect} theme={theme} />
-
-    <ContactBlock />
-  </div>
   );
 };
 
@@ -621,12 +618,6 @@ ThemeSelector.propTypes = {
   theme: PropTypes.string.isRequired,
 };
 
-MobileViewerPanel.propTypes = {
-  onChatOpen: PropTypes.func.isRequired,
-  viewerAvatarIndex: PropTypes.number.isRequired,
-  viewerCount: PropTypes.number.isRequired,
-};
-
 ParallaxSection.propTypes = {
   children: PropTypes.node.isRequired,
   className: PropTypes.string,
@@ -638,13 +629,13 @@ ParallaxSection.propTypes = {
   strength: PropTypes.number,
 };
 
-SidebarUtilities.propTypes = {
+DockUtilities.propTypes = {
   onChatOpen: PropTypes.func.isRequired,
+  onSoundToggle: PropTypes.func.isRequired,
   onThemeSelect: PropTypes.func.isRequired,
   onTypingOpen: PropTypes.func.isRequired,
+  soundsEnabled: PropTypes.bool.isRequired,
   theme: PropTypes.string.isRequired,
-  viewerAvatarIndex: PropTypes.number.isRequired,
-  viewerCount: PropTypes.number.isRequired,
 };
 
 export default App;
