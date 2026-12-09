@@ -61,8 +61,8 @@ const avatarPool = [
 ];
 
 const getInitialTheme = () => {
-  if (typeof window === "undefined") return "system";
-  return localStorage.getItem("theme-choice") || "system";
+  if (typeof window === "undefined") return "light";
+  return localStorage.getItem("theme-choice") || "light";
 };
 
 const App = () => {

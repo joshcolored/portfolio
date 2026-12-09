@@ -134,7 +134,7 @@ const TechStack = () => {
                   className="inline-flex items-center gap-2 rounded-md border border-[var(--gray-300)] px-3 py-2 font-['Geist_Mono',ui-monospace,monospace] text-sm text-[var(--gray-600)]"
                 >
                   {typeof Icon === "string" ? (
-                    <img src={Icon} alt="" className="size-4 shrink-0 brightness-0 opacity-80 dark:invert" />
+                    <img src={Icon} alt="" className="tech-icon-image size-4 shrink-0" />
                   ) : (
                     <Icon className="size-4 shrink-0" aria-hidden="true" />
                   )}

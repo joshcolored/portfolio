@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --background: #ffffff;
   --ink: #0a0a0a;
   --gray-50: #fafafa;
@@ -20,6 +20,7 @@
 }
 
 :root.dark {
+  color-scheme: dark;
   --background: #0c0c0f;
   --ink: #f4f4f5;
   --gray-50: #18181b;
@@ -177,24 +178,6 @@ html:has(.page-scroll-slider:not([hidden]))::-webkit-scrollbar {
     border-inline-start: 1px solid var(--gray-200);
   }
 
-  .portfolio-page::after {
-    --page-corner-color: #171717;
-    --page-corner-size: 18px;
-
-    content: "";
-    position: fixed;
-    z-index: 31;
-    inset: 0;
-    border-top-left-radius: min(18%, var(--page-corner-size));
-    border-top-right-radius: min(18%, var(--page-corner-size));
-    box-shadow: 0 0 0 var(--page-corner-size) var(--page-corner-color);
-    pointer-events: none;
-  }
-
-  :root.dark .portfolio-page::after {
-    --page-corner-color: #fff;
-  }
-
   .portfolio-main {
     padding-bottom: var(--dock-height);
   }
@@ -235,7 +218,7 @@ html:has(.page-scroll-slider:not([hidden]))::-webkit-scrollbar {
     position: fixed;
     z-index: 29;
     right: max(1rem, env(safe-area-inset-right));
-    bottom: calc(var(--dock-height) + 0.25rem);
+    bottom: var(--paired-controls-bottom, calc(var(--dock-height) + 0.25rem));
     display: grid;
     width: 2.75rem;
     height: 2.75rem;
@@ -297,7 +280,7 @@ html:has(.page-scroll-slider:not([hidden]))::-webkit-scrollbar {
     position: fixed;
     z-index: 29;
     right: max(1rem, env(safe-area-inset-right));
-    bottom: calc(var(--dock-height) + 0.75rem);
+    bottom: var(--paired-controls-bottom, calc(var(--dock-height) + 0.75rem));
     display: flex;
     align-items: center;
     border: 1px solid var(--gray-300);
@@ -315,7 +298,7 @@ html:has(.page-scroll-slider:not([hidden]))::-webkit-scrollbar {
     justify-content: center;
     gap: 0.375rem;
     min-width: 2.5rem;
-    min-height: 2.5rem;
+    min-height: 2.625rem;
     padding-inline: 0.75rem;
     border-radius: inherit;
   }
@@ -828,13 +811,21 @@ html:has(.page-scroll-slider:not([hidden]))::-webkit-scrollbar {
 
 @media (min-width: 56rem) {
   .back-to-top {
-    bottom: calc(0.75rem + env(safe-area-inset-bottom));
+    bottom: var(--paired-controls-bottom, calc(0.75rem + env(safe-area-inset-bottom)));
   }
 }
 
-@media (width < 56rem) {
-  body:has(.back-to-top) .cursor-tour-controls {
-    right: calc(max(1rem, env(safe-area-inset-right)) + 3.25rem);
+body:has(.back-to-top):has(.cursor-tour-controls) {
+  --paired-controls-bottom: calc(var(--dock-height) + 0.25rem);
+}
+
+body:has(.back-to-top) .cursor-tour-controls {
+  right: calc(max(1rem, env(safe-area-inset-right)) + 3.25rem);
+}
+
+@media (min-width: 70rem) {
+  body:has(.back-to-top):has(.cursor-tour-controls) {
+    --paired-controls-bottom: calc(0.75rem + env(safe-area-inset-bottom));
   }
 }
 

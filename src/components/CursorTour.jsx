@@ -5,6 +5,9 @@ import { FiMousePointer, FiRotateCcw, FiX } from "react-icons/fi";
 
 const stops = [
   { target: "#about h1", message: "Hi, I’m Joshua. Here’s a quick tour of my portfolio." },
+  { target: '[data-tour-link="github"]', message: "Browse my repositories and contributions on GitHub." },
+  { target: '[data-tour-link="facebook"]', message: "You can also connect with me on Facebook." },
+  { target: '[data-tour-link="email"]', message: "Use the Email link to get in touch about a project or collaboration." },
   { target: "#experience h2", message: "Here’s my experience in software development and IT support." },
   { target: "#tech-stack h2", message: "These are the tools I use to build and deploy web and mobile apps." },
   { target: "#projects h2", message: "Explore projects I’ve built, including Krzene and PaSakay." },
@@ -53,13 +56,7 @@ const CursorTour = () => {
   const startOnClick = (event) => startTour(event.currentTarget, event.detail === 0);
 
   useEffect(() => {
-    if (performance.getEntriesByType("navigation")[0]?.type !== "reload") return;
-
-    const timer = window.setTimeout(() => {
-      if (!hasStarted.current && launchRef.current) startTour(launchRef.current);
-    }, 650);
-
-    return () => window.clearTimeout(timer);
+    if (!hasStarted.current && launchRef.current) startTour(launchRef.current);
   }, []);
 
   const endTour = (completed = false) => {
@@ -83,7 +80,10 @@ const CursorTour = () => {
 
     const stop = () => endTour();
     const stopOnPointer = (event) => {
-      if (!controlRef.current?.contains(event.target)) stop();
+      const target = event.target;
+      if (!(target instanceof Element) || controlRef.current?.contains(target)) return;
+
+      if (target.closest("a[href], button, input, select, textarea, summary")) stop();
     };
     const stopOnKeyboard = (event) => {
       if (event.key !== "Escape") return;

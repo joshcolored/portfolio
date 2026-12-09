@@ -43,15 +43,15 @@ const AboutContent = () => {
         </div>
 
         <div className="mt-6 flex flex-wrap gap-x-5 gap-y-3 font-['Geist_Mono',ui-monospace,monospace] text-xs text-[var(--gray-500)]">
-          <a className="inline-flex items-center gap-2 underline" href="https://github.com/joshcolored">
+          <a className="inline-flex items-center gap-2 underline" href="https://github.com/joshcolored" data-tour-link="github">
             <FaGithub aria-hidden="true" />
             GitHub
           </a>
-          <a className="inline-flex items-center gap-2 underline" href="https://www.facebook.com/hekiahhhh">
+          <a className="inline-flex items-center gap-2 underline" href="https://www.facebook.com/hekiahhhh" data-tour-link="facebook">
             <FaFacebookF aria-hidden="true" />
             Facebook
           </a>
-          <a className="inline-flex items-center gap-2 underline" href="mailto:grijaldo.joshua29@gmail.com">
+          <a className="inline-flex items-center gap-2 underline" href="mailto:grijaldo.joshua29@gmail.com" data-tour-link="email">
             <FiMail aria-hidden="true" />
             Email
           </a>
