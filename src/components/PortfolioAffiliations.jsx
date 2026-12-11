@@ -51,7 +51,7 @@ export const AffiliationsSummary = () => (
 );
 
 export const AffiliationsPage = () => (
-  <div className="section-shell max-w-[53rem]">
+  <div className="section-shell">
     <a className="section-link" href="/#affiliations">
       <FiArrowLeft aria-hidden="true" /> Back to portfolio
     </a>

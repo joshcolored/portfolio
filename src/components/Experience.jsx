@@ -73,7 +73,7 @@ const education = [
 
 const Experience = () => {
   return (
-    <div className="section-shell max-w-[48rem]">
+    <div className="section-shell">
       <div className="mb-10">
         <p className="micro-label mb-5">02 - experience</p>
         <h2 className="pixel-title text-4xl">experience</h2>

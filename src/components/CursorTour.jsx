@@ -13,7 +13,7 @@ const stops = [
   { target: "#projects h2", message: "Explore projects I’ve built, including Krzene and PaSakay." },
   { target: "#affiliations h2", message: "I’m Chief Web Officer at YES for PEACE and a maker on App Builders PH." },
   { target: "#github h2", message: "This is my GitHub contribution history. Follow the link to explore my repositories." },
-  { target: ".dock-more", fixed: true, message: "That’s the tour. Open More to chat, take the typing test, or get in touch." },
+  { target: '[aria-controls="dock-tools"]', fixed: true, message: "That’s the tour. Open More to chat, take the typing test, or get in touch." },
 ];
 
 const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
@@ -60,7 +60,10 @@ const CursorTour = () => {
   const startOnClick = (event) => startTour(event.currentTarget, event.detail === 0);
 
   useEffect(() => {
-    if (!hasStarted.current && launchRef.current) startTour(launchRef.current);
+    const { hash } = window.location;
+    if ((!hash || hash === "#home") && !hasStarted.current && launchRef.current) {
+      startTour(launchRef.current);
+    }
   }, []);
 
   const endTour = (completed = false) => {
@@ -92,7 +95,8 @@ const CursorTour = () => {
     const stopOnKeyboard = (event) => {
       if (event.key !== "Escape") return;
 
-      event.preventDefault();
+      const dock = event.target instanceof Element && event.target.closest(".portfolio-dock");
+      if (!dock?.querySelector(".dock-panel:not([hidden])")) event.preventDefault();
       stop();
     };
 

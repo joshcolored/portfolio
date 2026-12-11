@@ -1,10 +1,100 @@
 <!-- public/index.html -->
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-page-loading="opening">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Joshua Grijaldo | Software Developer</title>
+  <script>
+    try {
+      const preference = localStorage.getItem("theme-choice");
+      const theme = preference === "system"
+        ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+        : preference;
+      if (theme === "dark" || theme === "light-green") {
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.classList.toggle("dark", theme === "dark");
+      }
+    } catch {
+      // Use the default palette when storage is unavailable.
+    }
+  </script>
+  <style>
+    #page-loader {
+      --loader-surface: var(--background, Canvas);
+
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: grid;
+      place-items: center;
+      visibility: hidden;
+      opacity: 0;
+      pointer-events: none;
+      color: var(--ink, CanvasText);
+      transition: opacity 180ms ease, visibility 180ms ease;
+    }
+
+    :root.dark #page-loader {
+      color-scheme: dark;
+    }
+
+    :root[data-theme="light-green"] #page-loader {
+      --loader-surface: var(--background, #eef8ee);
+      color: var(--ink, #172e20);
+    }
+
+    [data-page-loading] #page-loader {
+      visibility: visible;
+      opacity: 1;
+      transition: none;
+    }
+
+    [data-page-loading="opening"] #page-loader {
+      background: var(--loader-surface);
+    }
+
+    .page-loader-status {
+      display: grid;
+      justify-items: center;
+      gap: 0.75rem;
+      padding: 1rem 1.25rem;
+      border-radius: 0.75rem;
+      background: var(--loader-surface);
+      font: 0.75rem "Geist Mono", ui-monospace, monospace;
+    }
+
+    [data-page-loading="leaving"] .page-loader-status {
+      box-shadow: 0 4px 24px rgb(0 0 0 / 16%);
+    }
+
+    .page-loader-spinner {
+      box-sizing: border-box;
+      width: 1.5rem;
+      height: 1.5rem;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 50%;
+    }
+
+    [data-page-loading] .page-loader-spinner {
+      animation: page-loader-spin 700ms linear infinite;
+    }
+
+    @keyframes page-loader-spin {
+      to { transform: rotate(1turn); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #page-loader {
+        transition: none;
+      }
+
+      [data-page-loading] .page-loader-spinner {
+        animation: none;
+      }
+    }
+  </style>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
@@ -15,6 +105,16 @@
 </head>
 <body>
   <div id="root"></div>
+  <div id="page-loader" role="status">
+    <div class="page-loader-status">
+      <span class="page-loader-spinner" aria-hidden="true"></span>
+      <span>Loading…</span>
+    </div>
+  </div>
+  <noscript>
+    <style>#page-loader { display: none; }</style>
+    <p>Enable JavaScript to view the portfolio.</p>
+  </noscript>
   <script type="module" src="/src/main.jsx"></script>
 </body>
 </html>

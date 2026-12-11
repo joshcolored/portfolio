@@ -4,7 +4,7 @@ import { FiArrowUpRight, FiGlobe } from "react-icons/fi";
 
 const VerticalAccordion = () => {
   return (
-    <section className="section-shell max-w-[48rem]">
+    <section className="section-shell">
       <header className="mb-10">
         <div className="mb-4 flex justify-end">
           <a

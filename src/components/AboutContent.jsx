@@ -33,8 +33,8 @@ const AboutContent = () => {
             View projects
           </a>
           <a
-            href="/resume.pdf"
-            download="resume-grijaldo-joshua.pdf"
+            href="/resume2.pdf"
+            download
             className="rounded-md border border-[var(--gray-300)] px-4 py-2 transition hover:border-[var(--ink)]"
           >
             Resume

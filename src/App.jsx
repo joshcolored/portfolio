@@ -8,8 +8,10 @@ import {
   useTransform,
 } from "framer-motion";
 import AboutContent from "./components/AboutContent";
+import CertificationsPage from "./components/CertificationsPage";
 import Chip from "./components/Chip";
 import CommunityChat from "./components/CommunityChat";
+import DockDisclosure from "./components/DockDisclosure";
 import Experience from "./components/Experience";
 import GithubContributions from "./components/GithubContributions";
 import { AffiliationsPage, AffiliationsSummary } from "./components/PortfolioAffiliations";
@@ -17,8 +19,10 @@ import TechStack from "./components/TechStack";
 import TypingTest from "./components/TypingTest";
 import VerticalAccordion from "./components/VerticalAccordion";
 import useInterfaceSounds from "./useInterfaceSounds";
+import usePageLoader from "./usePageLoader";
 import {
   FiArrowUp,
+  FiAward,
   FiBriefcase,
   FiFolder,
   FiLayers,
@@ -33,15 +37,32 @@ import {
   FiVolume2,
   FiVolumeX,
 } from "react-icons/fi";
+import { LuLeaf } from "react-icons/lu";
 import { MdKeyboard } from "react-icons/md";
 
 const tabs = [
   { id: "about", text: "About", icon: FiUser },
-  { id: "experience", text: "Experience", icon: FiBriefcase },
-  { id: "tech-stack", text: "Tech Stack", icon: FiLayers },
+  {
+    id: "dock-experience",
+    text: "Experience",
+    icon: FiBriefcase,
+    links: [
+      { id: "experience", text: "Experience", icon: FiBriefcase },
+      { id: "tech-stack", text: "Tech Stack", icon: FiLayers },
+    ],
+  },
   { id: "projects", text: "Projects", icon: FiFolder },
-  { id: "affiliations", text: "Affiliations", icon: FiUsers },
+  { id: "affiliations", text: "Affiliations", icon: FiUsers, page: AffiliationsPage },
+  {
+    id: "certifications",
+    text: "Certifications",
+    shortText: "Certs",
+    icon: FiAward,
+    page: CertificationsPage,
+    href: "/certifications",
+  },
 ];
+const sectionTabs = tabs.filter(({ href }) => !href).flatMap((tab) => tab.links ?? [tab]);
 const VIEWER_ID_KEY = "portfolio-viewer-id";
 const VIEWER_AVATAR_KEY = "portfolio-viewer-sprite-avatar";
 const VIEWER_HEARTBEAT_MS = 10000;
@@ -60,15 +81,31 @@ const avatarPool = [
   { name: "Swan", src: "/live-viewer-avatars/swan.png" },
 ];
 
+const themeOptions = [
+  { id: "system", icon: FiMonitor, label: "System" },
+  { id: "light", icon: FiSun, label: "Light" },
+  { id: "dark", icon: FiMoon, label: "Dark" },
+  { id: "light-green", icon: LuLeaf, label: "Light Green" },
+];
+
 const getInitialTheme = () => {
   if (typeof window === "undefined") return "light";
-  return localStorage.getItem("theme-choice") || "light";
+  const savedTheme = localStorage.getItem("theme-choice");
+  return themeOptions.some(({ id }) => id === savedTheme) ? savedTheme : "light";
+};
+
+const resolveTheme = (theme, systemIsDark) => {
+  if (theme !== "system") return theme;
+  return systemIsDark ? "dark" : "light";
 };
 
 const App = () => {
-  const isAffiliationsPage = /^\/affiliations\/?$/.test(window.location.pathname);
-  const sectionBase = isAffiliationsPage ? "/" : "";
-  const [selected, setSelected] = useState(isAffiliationsPage ? "affiliations" : tabs[0].id);
+  const pathname = window.location.pathname.replace(/\/$/, "");
+  const pageTab = tabs.find(({ id, page }) => page && pathname === `/${id}`);
+  const Page = pageTab?.page;
+  const sectionBase = Page ? "/" : "";
+  const [selected, setSelected] = useState(pageTab?.id ?? sectionTabs[0].id);
+  const [activeDockMenu, setActiveDockMenu] = useState(null);
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [theme, setTheme] = useState(getInitialTheme);
   const [chatOpen, setChatOpen] = useState(false);
@@ -90,8 +127,9 @@ const App = () => {
     const media = window.matchMedia("(prefers-color-scheme: dark)");
 
     const applyTheme = () => {
-      const shouldUseDark = theme === "dark" || (theme === "system" && media.matches);
-      root.classList.toggle("dark", shouldUseDark);
+      const resolvedTheme = resolveTheme(theme, media.matches);
+      root.dataset.theme = resolvedTheme;
+      root.classList.toggle("dark", resolvedTheme === "dark");
     };
 
     localStorage.setItem("theme-choice", theme);
@@ -102,6 +140,8 @@ const App = () => {
       media.removeEventListener("change", applyTheme);
     };
   }, [theme]);
+
+  usePageLoader();
 
   useEffect(() => {
     const existingViewerId = localStorage.getItem(VIEWER_ID_KEY);
@@ -174,13 +214,13 @@ const App = () => {
   }, [chatOpen]);
 
   useEffect(() => {
-    if (isAffiliationsPage) {
-      document.title = "Affiliations | Joshua Grijaldo";
+    if (pageTab) {
+      document.title = `${pageTab.text} | Joshua Grijaldo`;
     }
 
-    const sections = isAffiliationsPage
+    const sections = pageTab
       ? []
-      : tabs.map(({ id }) => ({ id, element: document.getElementById(id) }));
+      : sectionTabs.map(({ id }) => ({ id, element: document.getElementById(id) }));
 
     const updateScrollState = () => {
       const scrollTop = window.scrollY;
@@ -194,10 +234,10 @@ const App = () => {
       }
 
       setShowBackToTop(scrollTop > 160);
-      if (isAffiliationsPage) return;
+      if (pageTab) return;
 
       if (scrollEnd > 0 && scrollTop >= scrollEnd - 2) {
-        setSelected(tabs[tabs.length - 1].id);
+        setSelected(sectionTabs[sectionTabs.length - 1].id);
         return;
       }
 
@@ -206,7 +246,7 @@ const App = () => {
         const top = element?.getBoundingClientRect().top ?? Infinity;
 
         return top <= marker ? id : current;
-      }, tabs[0].id);
+      }, sectionTabs[0].id);
 
       setSelected(currentId);
     };
@@ -224,7 +264,7 @@ const App = () => {
       window.removeEventListener("resize", updateScrollState);
       layoutObserver.disconnect();
     };
-  }, [isAffiliationsPage]);
+  }, [pageTab]);
 
   const handleBackToTop = (event) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -242,16 +282,13 @@ const App = () => {
   const selectTheme = (nextTheme, event) => {
     const root = document.documentElement;
     const systemIsDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    const shouldUseDark = nextTheme === "dark" || (nextTheme === "system" && systemIsDark);
+    const resolvedTheme = resolveTheme(nextTheme, systemIsDark);
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     themeRevealRef.current?.skipTransition();
     themeRevealRef.current = null;
 
-    const updateTheme = () => {
-      root.classList.toggle("dark", shouldUseDark);
-      flushSync(() => setTheme(nextTheme));
-    };
+    const updateTheme = () => flushSync(() => setTheme(nextTheme));
 
     const clearReveal = () => {
       root.classList.remove("theme-reveal");
@@ -260,7 +297,7 @@ const App = () => {
       root.style.removeProperty("--theme-reveal-end");
     };
 
-    if (!document.startViewTransition || reduceMotion || shouldUseDark === root.classList.contains("dark")) {
+    if (!document.startViewTransition || reduceMotion || resolvedTheme === root.dataset.theme) {
       clearReveal();
       updateTheme();
       return;
@@ -273,7 +310,7 @@ const App = () => {
     const halfSide = Math.ceil(Math.max(...edges));
     root.style.setProperty("--theme-reveal-start", `inset(${edges.map((edge) => `${edge}px`).join(" ")})`);
     root.style.setProperty("--theme-reveal-end", `inset(${edges.map((edge) => `${edge - halfSide}px`).join(" ")})`);
-    root.dataset.themeReveal = shouldUseDark ? "dark" : "light";
+    root.dataset.themeReveal = resolvedTheme === "dark" ? "shrink" : "expand";
     root.classList.add("theme-reveal");
 
     const reveal = document.startViewTransition(() => {
@@ -307,31 +344,62 @@ const App = () => {
       </header>
 
       <div className="portfolio-dock">
-        <nav className="dock-nav" aria-label="Portfolio sections">
-          {tabs.map(({ id, text, icon: Icon }) => {
-            const href = isAffiliationsPage && id === "affiliations"
-              ? "/affiliations"
-              : `${sectionBase}#${id}`;
+        <nav className="dock-nav" aria-label="Portfolio navigation">
+          {tabs.map(({ id, text, shortText, href, icon: Icon, links }) => {
+            if (links) {
+              return (
+                <DockDisclosure
+                  key={id}
+                  active={links.some((link) => link.id === selected)}
+                  activeMenu={activeDockMenu}
+                  className="dock-group"
+                  icon={Icon}
+                  id={id}
+                  label={text}
+                  setActiveMenu={setActiveDockMenu}
+                  showChevron
+                >
+                  {(dismiss) => links.map(({ id: sectionId, icon: LinkIcon, text: label }) => (
+                    <a
+                      key={sectionId}
+                      className="dock-tool"
+                      href={`${sectionBase}#${sectionId}`}
+                      aria-current={selected === sectionId ? "location" : undefined}
+                      onClick={() => dismiss(true)}
+                    >
+                      <LinkIcon aria-hidden="true" />
+                      {label}
+                    </a>
+                  ))}
+                </DockDisclosure>
+              );
+            }
+
+            const isCurrentPage = pageTab?.id === id;
+            const destination = href ?? (isCurrentPage ? `/${id}` : `${sectionBase}#${id}`);
+            const current = isCurrentPage ? "page" : selected === id ? "location" : undefined;
 
             return (
-              <Chip key={id} href={href} selected={selected === id} text={text}>
+              <Chip key={id} href={destination} current={current} text={text} shortText={shortText}>
                 <Icon aria-hidden="true" />
               </Chip>
             );
           })}
         </nav>
         <DockUtilities
+          activeMenu={activeDockMenu}
           onChatOpen={() => setChatOpen(true)}
           onSoundToggle={toggleSounds}
           onThemeSelect={selectTheme}
           onTypingOpen={() => setTypingOpen(true)}
+          setActiveMenu={setActiveDockMenu}
           soundsEnabled={soundsEnabled}
           theme={theme}
         />
       </div>
 
       <main className="portfolio-main overflow-hidden">
-        {isAffiliationsPage ? <AffiliationsPage /> : (
+        {Page ? <Page /> : (
           <>
             <ParallaxSection
               id="about"
@@ -382,12 +450,6 @@ const App = () => {
     </div>
   );
 };
-
-const themeOptions = [
-  { id: "system", icon: FiMonitor, label: "System" },
-  { id: "light", icon: FiSun, label: "Light" },
-  { id: "dark", icon: FiMoon, label: "Dark" },
-];
 
 const ParallaxSection = ({
   children,
@@ -486,123 +548,67 @@ const ThemeSelector = ({ onThemeSelect, theme }) => {
 };
 
 const DockUtilities = ({
+  activeMenu,
   onChatOpen,
   onSoundToggle,
   onThemeSelect,
   onTypingOpen,
+  setActiveMenu,
   soundsEnabled,
   theme,
-}) => {
-  const [menuState, setMenuState] = useState(null);
-  const open = menuState !== null;
-  const utilitiesRef = useRef(null);
-  const triggerRef = useRef(null);
-  const hoverClose = useRef(null);
+}) => (
+  <DockDisclosure
+    activeMenu={activeMenu}
+    className="dock-utilities"
+    icon={FiMoreHorizontal}
+    id="dock-tools"
+    label="More"
+    setActiveMenu={setActiveMenu}
+  >
+    {(dismiss) => {
+      const openTool = (onOpen) => {
+        dismiss(true);
+        onOpen();
+      };
 
-  useEffect(() => {
-    if (!open) return;
-
-    const closeOnOutsidePress = (event) => {
-      if (!utilitiesRef.current?.contains(event.target)) setMenuState(null);
-    };
-
-    const closeOnEscape = (event) => {
-      if (event.key !== "Escape" || event.defaultPrevented) return;
-
-      event.preventDefault();
-      setMenuState(null);
-      triggerRef.current?.focus();
-    };
-
-    document.addEventListener("pointerdown", closeOnOutsidePress);
-    document.addEventListener("focusin", closeOnOutsidePress);
-    document.addEventListener("keydown", closeOnEscape);
-    return () => {
-      window.clearTimeout(hoverClose.current);
-      document.removeEventListener("pointerdown", closeOnOutsidePress);
-      document.removeEventListener("focusin", closeOnOutsidePress);
-      document.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [open]);
-
-  const handlePointerEnter = (event) => {
-    if (event.pointerType !== "mouse") return;
-
-    window.clearTimeout(hoverClose.current);
-    setMenuState((current) => current ?? "hover");
-  };
-
-  const handlePointerLeave = (event) => {
-    if (event.pointerType !== "mouse" || menuState !== "hover") return;
-
-    hoverClose.current = window.setTimeout(() => {
-      const focused = document.activeElement;
-      if (focused !== triggerRef.current && utilitiesRef.current?.contains(focused)) return;
-
-      setMenuState((current) => current === "hover" ? null : current);
-    }, 180);
-  };
-
-  const openTool = (onOpen) => {
-    setMenuState(null);
-    triggerRef.current?.focus();
-    onOpen();
-  };
-
-  return (
-    <div
-      className="dock-utilities"
-      ref={utilitiesRef}
-      onPointerEnter={handlePointerEnter}
-      onPointerLeave={handlePointerLeave}
-    >
-      <button
-        ref={triggerRef}
-        type="button"
-        className="dock-item dock-more"
-        onClick={() => setMenuState((current) => current === "pinned" ? null : "pinned")}
-        aria-controls="dock-tools"
-        aria-expanded={open}
-      >
-        <FiMoreHorizontal aria-hidden="true" />
-        <span>More</span>
-      </button>
-      <div className="dock-panel" id="dock-tools" hidden={!open}>
-        <div className="py-2">
-          <button type="button" className="dock-tool" onClick={() => openTool(onChatOpen)}>
-            <FiMessageSquare aria-hidden="true" />
-            <span>Community chat</span>
-          </button>
-          <button type="button" className="dock-tool" onClick={() => openTool(onTypingOpen)} aria-keyshortcuts="Alt+J">
-            <MdKeyboard aria-hidden="true" />
-            <span>Typing test</span>
-            <kbd className="ml-auto text-[11px] text-[var(--dock-text)]" aria-hidden="true">Alt + J</kbd>
-          </button>
-          <a className="dock-tool" href="mailto:grijaldo.joshua29@gmail.com">
-            <FiMail aria-hidden="true" />
-            <span>Contact</span>
-          </a>
-        </div>
-        <div className="flex items-center justify-between gap-3 border-t border-[var(--dock-border)] px-3 pb-1 pt-3">
-          <span className="micro-label text-[var(--dock-text)]">Appearance</span>
-          <div className="flex items-center gap-2">
-            <ThemeSelector onThemeSelect={onThemeSelect} theme={theme} />
-            <button
-              type="button"
-              onClick={onSoundToggle}
-              className="grid h-9 w-9 place-items-center rounded-full border border-[var(--dock-border)] text-[var(--dock-text)] transition hover:bg-[var(--dock-hover)] hover:text-[var(--dock-active)]"
-              aria-label="Interface sounds"
-              aria-pressed={soundsEnabled}
-              title={soundsEnabled ? "Mute interface sounds" : "Unmute interface sounds"}
-            >
-              {soundsEnabled ? <FiVolume2 aria-hidden="true" /> : <FiVolumeX aria-hidden="true" />}
+      return (
+        <>
+          <div className="py-2">
+            <button type="button" className="dock-tool" onClick={() => openTool(onChatOpen)}>
+              <FiMessageSquare aria-hidden="true" />
+              <span>Community chat</span>
             </button>
+            <button type="button" className="dock-tool" onClick={() => openTool(onTypingOpen)} aria-keyshortcuts="Alt+J">
+              <MdKeyboard aria-hidden="true" />
+              <span>Typing test</span>
+              <kbd className="ml-auto text-[11px] text-[var(--dock-text)]" aria-hidden="true">Alt + J</kbd>
+            </button>
+            <a className="dock-tool" href="mailto:grijaldo.joshua29@gmail.com">
+              <FiMail aria-hidden="true" />
+              <span>Contact</span>
+            </a>
           </div>
-        </div>
-      </div>
-    </div>
-  );
-};
+          <div className="flex items-center justify-between gap-3 border-t border-[var(--dock-border)] px-3 pb-1 pt-3">
+            <span className="micro-label text-[var(--dock-text)]">Appearance</span>
+            <div className="flex items-center gap-2">
+              <ThemeSelector onThemeSelect={onThemeSelect} theme={theme} />
+              <button
+                type="button"
+                onClick={onSoundToggle}
+                className="grid h-9 w-9 place-items-center rounded-full border border-[var(--dock-border)] text-[var(--dock-text)] transition hover:bg-[var(--dock-hover)] hover:text-[var(--dock-active)]"
+                aria-label="Interface sounds"
+                aria-pressed={soundsEnabled}
+                title={soundsEnabled ? "Mute interface sounds" : "Unmute interface sounds"}
+              >
+                {soundsEnabled ? <FiVolume2 aria-hidden="true" /> : <FiVolumeX aria-hidden="true" />}
+              </button>
+            </div>
+          </div>
+        </>
+      );
+    }}
+  </DockDisclosure>
+);
 
 ViewerAvatars.propTypes = {
   viewerAvatarIndex: PropTypes.number.isRequired,
@@ -630,10 +636,15 @@ ParallaxSection.propTypes = {
 };
 
 DockUtilities.propTypes = {
+  activeMenu: PropTypes.shape({
+    id: PropTypes.string.isRequired,
+    mode: PropTypes.oneOf(["hover", "pinned"]).isRequired,
+  }),
   onChatOpen: PropTypes.func.isRequired,
   onSoundToggle: PropTypes.func.isRequired,
   onThemeSelect: PropTypes.func.isRequired,
   onTypingOpen: PropTypes.func.isRequired,
+  setActiveMenu: PropTypes.func.isRequired,
   soundsEnabled: PropTypes.bool.isRequired,
   theme: PropTypes.string.isRequired,
 };

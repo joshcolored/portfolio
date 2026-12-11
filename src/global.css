@@ -13,8 +13,15 @@
   --gray-400: #a3a3a3;
   --gray-500: #737373;
   --gray-600: #525252;
+  --dock-surface: #171717;
+  --dock-border: #383838;
+  --dock-text: #d4d4d4;
+  --dock-hover: #292929;
+  --dock-active: #fff;
   --shadow: 0 8px 22px -14px rgb(0 0 0 / 25%);
   --shadow-hover: 0 18px 36px -20px rgb(0 0 0 / 40%);
+  --portfolio-content-width: 72rem;
+  --portfolio-gutter: clamp(1rem, 3vw, 2rem);
   --masthead-height: 4.5rem;
   --dock-height: calc(4.25rem + env(safe-area-inset-bottom));
 }
@@ -30,8 +37,30 @@
   --gray-400: #8a8a92;
   --gray-500: #a0a0a8;
   --gray-600: #c5c5cc;
+  --dock-surface: #fff;
+  --dock-border: #dedede;
+  --dock-text: #525252;
+  --dock-hover: #f2f2f2;
+  --dock-active: #171717;
   --shadow: 0 8px 22px -14px rgb(0 0 0 / 10%);
   --shadow-hover: 0 18px 36px -20px rgb(0 0 0 / 16%);
+}
+
+:root[data-theme="light-green"] {
+  --background: #eef8ee;
+  --ink: #172e20;
+  --gray-50: #e7f3e8;
+  --gray-100: #dceede;
+  --gray-200: #cce2cf;
+  --gray-300: #b4d0b9;
+  --gray-400: #7f9b86;
+  --gray-500: #486451;
+  --gray-600: #2f4d39;
+  --dock-surface: #1d3a29;
+  --dock-border: #3b5b46;
+  --dock-text: #dceee0;
+  --dock-hover: #2a4936;
+  --dock-active: #eff9ed;
 }
 
 * {
@@ -68,13 +97,13 @@ html.theme-reveal::view-transition-new(root) {
   mix-blend-mode: normal;
 }
 
-html.theme-reveal[data-theme-reveal="light"]::view-transition-new(root),
-html.theme-reveal[data-theme-reveal="dark"]::view-transition-old(root) {
+html.theme-reveal[data-theme-reveal="expand"]::view-transition-new(root),
+html.theme-reveal[data-theme-reveal="shrink"]::view-transition-old(root) {
   z-index: 1;
   animation: theme-reveal 550ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-html.theme-reveal[data-theme-reveal="dark"]::view-transition-old(root) {
+html.theme-reveal[data-theme-reveal="shrink"]::view-transition-old(root) {
   animation-direction: reverse;
 }
 
@@ -147,6 +176,13 @@ html:has(.page-scroll-slider:not([hidden]))::-webkit-scrollbar {
     text-transform: uppercase;
   }
 
+  .site-masthead,
+  .section-shell,
+  .section-rule::before {
+    width: min(var(--portfolio-content-width), calc(100% - 2 * var(--portfolio-gutter)));
+    margin-inline: auto;
+  }
+
   .site-masthead {
     display: flex;
     flex-wrap: wrap;
@@ -154,10 +190,7 @@ html:has(.page-scroll-slider:not([hidden]))::-webkit-scrollbar {
     justify-content: space-between;
     gap: 0.5rem 1rem;
     min-height: var(--masthead-height);
-    max-width: 53rem;
-    margin-inline: auto;
     padding-block: 0.75rem;
-    width: calc(100% - 2rem);
     border-bottom: 1px solid var(--gray-200);
   }
 
@@ -466,12 +499,6 @@ html:has(.page-scroll-slider:not([hidden]))::-webkit-scrollbar {
   }
 
   .portfolio-dock {
-    --dock-surface: #171717;
-    --dock-border: #383838;
-    --dock-text: #d4d4d4;
-    --dock-hover: #292929;
-    --dock-active: #fff;
-
     position: fixed;
     z-index: 30;
     inset: auto 0 0;
@@ -479,7 +506,7 @@ html:has(.page-scroll-slider:not([hidden]))::-webkit-scrollbar {
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: 0.1875rem;
-    width: min(42rem, calc(100% - 0.75rem));
+    width: min(46rem, calc(100% - 0.75rem));
     min-height: var(--dock-height);
     margin-inline: auto;
     padding: 0.5rem 0.3125rem calc(0.5rem + env(safe-area-inset-bottom));
@@ -490,18 +517,14 @@ html:has(.page-scroll-slider:not([hidden]))::-webkit-scrollbar {
     box-shadow: 0 -4px 18px rgb(0 0 0 / 14%);
   }
 
-  :root.dark .portfolio-dock {
-    --dock-surface: #fff;
-    --dock-border: #dedede;
-    --dock-text: #525252;
-    --dock-hover: #f2f2f2;
-    --dock-active: #171717;
-  }
-
   .dock-nav {
     display: grid;
-    grid-template-columns: minmax(2.75rem, 1fr) repeat(2, minmax(3.375rem, 1.15fr)) minmax(2.75rem, 1fr) minmax(3.125rem, 1.15fr);
-    gap: 1px;
+    grid-template-columns: repeat(5, minmax(max-content, 1fr));
+    gap: 0.25rem;
+  }
+
+  .dock-label-short {
+    display: none;
   }
 
   .dock-item {
@@ -534,7 +557,8 @@ html:has(.page-scroll-slider:not([hidden]))::-webkit-scrollbar {
     color: var(--dock-active);
   }
 
-  .dock-item[aria-current="location"] {
+  .dock-item[aria-current],
+  .dock-item[data-active] {
     background: var(--dock-active);
     color: var(--dock-surface);
   }
@@ -559,7 +583,26 @@ html:has(.page-scroll-slider:not([hidden]))::-webkit-scrollbar {
     border-left: 1px solid var(--dock-border);
   }
 
-  .dock-more {
+  .dock-group {
+    position: relative;
+  }
+
+  .dock-trigger {
+    width: 100%;
+  }
+
+  .dock-trigger-label {
+    display: flex;
+    align-items: center;
+    gap: 0.1875rem;
+  }
+
+  .dock-trigger .dock-chevron {
+    width: 0.625rem;
+    height: 0.625rem;
+  }
+
+  .dock-utilities .dock-trigger {
     min-width: 2.75rem;
   }
 
@@ -583,6 +626,14 @@ html:has(.page-scroll-slider:not([hidden]))::-webkit-scrollbar {
     transform-origin: bottom right;
   }
 
+  .dock-group .dock-panel {
+    right: auto;
+    bottom: calc(100% + 0.875rem);
+    left: 0;
+    width: 11rem;
+    transform-origin: bottom left;
+  }
+
   .dock-tool {
     display: flex;
     align-items: center;
@@ -598,6 +649,11 @@ html:has(.page-scroll-slider:not([hidden]))::-webkit-scrollbar {
 
   .dock-tool:hover {
     background: var(--dock-hover);
+  }
+
+  .dock-tool[aria-current] {
+    background: var(--dock-hover);
+    font-weight: 600;
   }
 
   .chat-input {
@@ -634,13 +690,13 @@ html:has(.page-scroll-slider:not([hidden]))::-webkit-scrollbar {
   }
 
   .section-shell {
-    margin-inline: auto;
-    max-width: 56rem;
-    padding: 3.5rem 1rem;
+    padding-block: 3.5rem;
   }
 
-  .section-rule {
+  .section-rule::before {
+    display: block;
     border-top: 1px solid var(--gray-200);
+    content: "";
   }
 
   .minimal-card {
@@ -762,6 +818,16 @@ html:has(.page-scroll-slider:not([hidden]))::-webkit-scrollbar {
   }
 }
 
+@media (max-width: 26rem) {
+  .dock-label-full {
+    display: none;
+  }
+
+  .dock-label-short {
+    display: inline;
+  }
+}
+
 @media (max-width: 22rem) {
   .portfolio-dock {
     gap: 0.125rem;
@@ -769,25 +835,15 @@ html:has(.page-scroll-slider:not([hidden]))::-webkit-scrollbar {
     padding-inline: 0.25rem;
   }
 
-  .dock-nav {
-    grid-template-columns: minmax(2.75rem, 1fr) repeat(2, minmax(3.5rem, 1.2fr)) minmax(2.75rem, 1fr) minmax(3.25rem, 1.15fr);
-    gap: 0;
-  }
-
   .dock-item {
     font-size: 0.5625rem;
   }
 }
 
-@media (min-width: 42rem) {
+@media (min-width: 46rem) {
   .portfolio-dock {
     gap: 0.625rem;
     padding-inline: 0.625rem;
-  }
-
-  .dock-nav {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 0.25rem;
   }
 
   .dock-item {
@@ -802,7 +858,7 @@ html:has(.page-scroll-slider:not([hidden]))::-webkit-scrollbar {
     padding-left: 0.625rem;
   }
 
-  .dock-more {
+  .dock-utilities .dock-trigger {
     min-width: 4.375rem;
   }
 }
@@ -847,12 +903,6 @@ body:has(.back-to-top) .cursor-tour-controls {
 @keyframes theme-reveal {
   from { clip-path: var(--theme-reveal-start); }
   to { clip-path: var(--theme-reveal-end); }
-}
-
-@media (min-width: 1024px) {
-  .section-shell {
-    padding-inline: 1.5rem;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
