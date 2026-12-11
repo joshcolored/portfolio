@@ -5,7 +5,7 @@ const experience = [
     initials: "PS",
     roles: [
       {
-        title: "Software Engineer",
+        title: "Software Developer",
         type: "Full-time",
         dates: "Feb 2025 - Dec 2026",
         body:
