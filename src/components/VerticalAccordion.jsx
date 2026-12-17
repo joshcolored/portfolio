@@ -117,21 +117,24 @@ const StoreBadge = ({ store }) => {
     );
   }
 
-  if (store.type === "testflight") {
+  if (store.type === "testflight" || store.type === "macos-host") {
+    const isMacHost = store.type === "macos-host";
     return (
       <a
         href={store.href}
         className="inline-flex min-w-[116px] items-center gap-2 rounded-md border border-[var(--ink)] bg-[var(--ink)] px-3 py-2 text-[var(--background)] transition hover:-translate-y-0.5 hover:opacity-85"
         target="_blank"
         rel="noreferrer"
-        aria-label="Join the Krzene beta on TestFlight"
+        aria-label={store.ariaLabel ?? "Join the beta on TestFlight"}
       >
         <FaApple className="text-lg" aria-hidden="true" />
         <span className="leading-none">
           <span className="block font-['Geist_Mono',ui-monospace,monospace] text-[0.48rem] uppercase tracking-[0.08em] opacity-75">
-            Join the beta
+            {isMacHost ? "Download for Mac" : "Join the beta"}
           </span>
-          <span className="block text-xs font-semibold">TestFlight</span>
+          <span className="block text-xs font-semibold">
+            {isMacHost ? "macOS Host" : "TestFlight"}
+          </span>
         </span>
       </a>
     );
@@ -237,6 +240,7 @@ FeaturedProjectCard.propTypes = {
       PropTypes.shape({
         type: PropTypes.string.isRequired,
         href: PropTypes.string,
+        ariaLabel: PropTypes.string,
       }),
     ).isRequired,
     featuredIn: PropTypes.arrayOf(PropTypes.string).isRequired,
@@ -247,6 +251,7 @@ StoreBadge.propTypes = {
   store: PropTypes.shape({
     type: PropTypes.string.isRequired,
     href: PropTypes.string,
+    ariaLabel: PropTypes.string,
   }).isRequired,
 };
 
@@ -270,6 +275,27 @@ const isImageLogo = (logo) => {
 };
 
 const featuredProjects = [
+  {
+    title: "Macmote",
+    eyebrow: "Remote desktop",
+    description:
+      "Macmote lets you see and control your Mac from an iPhone or iPad. Pair over local Wi-Fi with a QR code, or connect from away using Tailscale.",
+    logo: "/macmote-mark.png",
+    logoClass: "bg-white",
+    stores: [
+      {
+        type: "testflight",
+        href: "https://testflight.apple.com/join/qTbF2mta",
+        ariaLabel: "Join the Macmote beta on TestFlight",
+      },
+      {
+        type: "macos-host",
+        href: "https://download.krzene.site/Macmote.dmg",
+        ariaLabel: "Download Macmote Host for macOS",
+      },
+    ],
+    featuredIn: ["Swift", "SwiftUI", "ScreenCaptureKit", "VideoToolbox", "Network.framework", "Tailscale"],
+  },
   {
     title: "Krzene : Cinematic Streaming",
     eyebrow: "Streaming platform",
