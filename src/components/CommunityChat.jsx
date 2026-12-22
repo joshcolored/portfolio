@@ -1,4 +1,5 @@
 import PropTypes from "prop-types";
+import { avatarPool } from "../viewerAvatars";
 import { useEffect, useRef, useState } from "react";
 import { FiMessageSquare, FiX } from "react-icons/fi";
 
@@ -6,20 +7,6 @@ const CHAT_NAME_KEY = "portfolio-community-chat-name";
 const CHAT_FALLBACK_KEY = "portfolio-community-chat-fallback";
 const CHAT_REFRESH_MS = 3000;
 const CHAT_REQUEST_TIMEOUT_MS = 8000;
-const chatAvatarPool = [
-  { name: "Cat", src: "/live-viewer-avatars/cat.png" },
-  { name: "Dog", src: "/live-viewer-avatars/dog.png" },
-  { name: "Rabbit", src: "/live-viewer-avatars/rabbit.png" },
-  { name: "Fox", src: "/live-viewer-avatars/fox.png" },
-  { name: "Owl", src: "/live-viewer-avatars/owl.png" },
-  { name: "Raccoon", src: "/live-viewer-avatars/raccoon.png" },
-  { name: "Mouse", src: "/live-viewer-avatars/mouse.png" },
-  { name: "Bear", src: "/live-viewer-avatars/bear.png" },
-  { name: "Chick", src: "/live-viewer-avatars/chick.png" },
-  { name: "Penguin", src: "/live-viewer-avatars/penguin.png" },
-  { name: "Frog", src: "/live-viewer-avatars/frog.png" },
-  { name: "Swan", src: "/live-viewer-avatars/swan.png" },
-];
 
 const getMessageAvatar = (message) => {
   const key = `${message.name || ""}-${message.id || ""}`;
@@ -27,7 +14,7 @@ const getMessageAvatar = (message) => {
     return total + character.charCodeAt(0);
   }, 0);
 
-  return chatAvatarPool[hash % chatAvatarPool.length];
+  return avatarPool[hash % avatarPool.length];
 };
 
 const formatTimeAgo = (value) => {

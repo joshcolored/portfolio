@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 const SOUND_PREFERENCE = "portfolio-interface-sounds";
 const SOUND_TARGETS = 'button:not(:disabled):not([aria-disabled="true"]), a[href]:not([aria-disabled="true"])';
@@ -130,7 +130,25 @@ const useInterfaceSounds = () => {
     }
   };
 
-  return { soundsEnabled, toggleSounds };
+  const playNotes = useCallback((...frequencies) => {
+    const context = contextRef.current;
+    if (!soundsEnabled || context?.state !== "running") return;
+    frequencies.forEach((frequency, index) => {
+      const start = context.currentTime + index * 0.075;
+      const tone = context.createOscillator();
+      const gain = context.createGain();
+      tone.type = "square";
+      tone.frequency.value = frequency;
+      gain.gain.setValueAtTime(0.018, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.095);
+      tone.connect(gain);
+      gain.connect(context.destination);
+      tone.start(start);
+      tone.stop(start + 0.1);
+    });
+  }, [soundsEnabled]);
+
+  return { soundsEnabled, toggleSounds, playNotes };
 };
 
 export default useInterfaceSounds;

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import PropTypes from "prop-types";
+import { avatarPool } from "./viewerAvatars";
 import {
   motion,
   useReducedMotion,
@@ -14,6 +15,7 @@ import CommunityChat from "./components/CommunityChat";
 import DockDisclosure from "./components/DockDisclosure";
 import Experience from "./components/Experience";
 import GithubContributions from "./components/GithubContributions";
+import MacmoteLaunchModal from "./components/MacmoteLaunchModal";
 import { AffiliationsPage, AffiliationsSummary } from "./components/PortfolioAffiliations";
 import TechStack from "./components/TechStack";
 import TypingTest from "./components/TypingTest";
@@ -66,20 +68,6 @@ const sectionTabs = tabs.filter(({ href }) => !href).flatMap((tab) => tab.links 
 const VIEWER_ID_KEY = "portfolio-viewer-id";
 const VIEWER_AVATAR_KEY = "portfolio-viewer-sprite-avatar";
 const VIEWER_HEARTBEAT_MS = 10000;
-const avatarPool = [
-  { name: "Cat", src: "/live-viewer-avatars/cat.png" },
-  { name: "Dog", src: "/live-viewer-avatars/dog.png" },
-  { name: "Rabbit", src: "/live-viewer-avatars/rabbit.png" },
-  { name: "Fox", src: "/live-viewer-avatars/fox.png" },
-  { name: "Owl", src: "/live-viewer-avatars/owl.png" },
-  { name: "Raccoon", src: "/live-viewer-avatars/raccoon.png" },
-  { name: "Mouse", src: "/live-viewer-avatars/mouse.png" },
-  { name: "Bear", src: "/live-viewer-avatars/bear.png" },
-  { name: "Chick", src: "/live-viewer-avatars/chick.png" },
-  { name: "Penguin", src: "/live-viewer-avatars/penguin.png" },
-  { name: "Frog", src: "/live-viewer-avatars/frog.png" },
-  { name: "Swan", src: "/live-viewer-avatars/swan.png" },
-];
 
 const themeOptions = [
   { id: "system", icon: FiMonitor, label: "System" },
@@ -109,10 +97,16 @@ const App = () => {
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [theme, setTheme] = useState(getInitialTheme);
   const [chatOpen, setChatOpen] = useState(false);
+  const [launchOpen, setLaunchOpen] = useState(true);
   const [typingOpen, setTypingOpen] = useState(false);
   const [viewerCount, setViewerCount] = useState(1);
-  const [viewerAvatarIndex, setViewerAvatarIndex] = useState(0);
-  const { soundsEnabled, toggleSounds } = useInterfaceSounds();
+  const [viewerAvatarIndex] = useState(() => {
+    const saved = Number(localStorage.getItem(VIEWER_AVATAR_KEY) ?? NaN);
+    return Number.isInteger(saved) && avatarPool[saved]
+      ? saved
+      : Math.floor(Math.random() * avatarPool.length);
+  });
+  const { soundsEnabled, toggleSounds, playNotes } = useInterfaceSounds();
 
   const themeRevealRef = useRef(null);
   const mastheadLinkRef = useRef(null);
@@ -145,13 +139,7 @@ const App = () => {
 
   useEffect(() => {
     const existingViewerId = localStorage.getItem(VIEWER_ID_KEY);
-    const existingAvatarIndex = Number(localStorage.getItem(VIEWER_AVATAR_KEY));
-    const avatarIndex = Number.isInteger(existingAvatarIndex)
-      ? existingAvatarIndex
-      : Math.floor(Math.random() * avatarPool.length);
-
-    localStorage.setItem(VIEWER_AVATAR_KEY, String(avatarIndex));
-    setViewerAvatarIndex(avatarIndex);
+    localStorage.setItem(VIEWER_AVATAR_KEY, String(viewerAvatarIndex));
 
     const viewerId =
       existingViewerId ||
@@ -197,13 +185,13 @@ const App = () => {
         keepalive: true,
       }).catch(() => {});
     };
-  }, []);
+  }, [viewerAvatarIndex]);
 
   useEffect(() => {
     if (chatOpen) return;
 
     const handleShortcut = (event) => {
-      if (event.altKey && event.key.toLowerCase() === "j") {
+      if (event.altKey && event.key.toLowerCase() === "j" && !document.querySelector(".macmote-launch[open]")) {
         event.preventDefault();
         setTypingOpen(true);
       }
@@ -407,7 +395,11 @@ const App = () => {
               className="section-shell portfolio-hero"
               contentClassName="grid items-center gap-10 md:grid-cols-[1.15fr_0.85fr]"
             >
-              <AboutContent />
+              <AboutContent
+                deferAutoTour={launchOpen}
+                avatar={avatarPool[viewerAvatarIndex].name}
+                playNotes={playNotes}
+              />
             </ParallaxSection>
 
             <ParallaxSection id="experience" sectionRef={experienceRef} className="section-rule">
@@ -445,6 +437,7 @@ const App = () => {
           <FiArrowUp aria-hidden="true" />
         </a>
       )}
+      <MacmoteLaunchModal onVisibilityChange={setLaunchOpen} />
       <CommunityChat open={chatOpen} onClose={() => setChatOpen(false)} />
       <TypingTest open={typingOpen} onClose={() => setTypingOpen(false)} />
     </div>

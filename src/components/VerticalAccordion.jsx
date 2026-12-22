@@ -77,7 +77,7 @@ const FeaturedProjectCard = ({ project }) => {
             {project.description}
           </p>
 
-          <div className="mt-5 flex flex-wrap gap-2">
+          <div className="mt-5 flex flex-wrap items-center gap-2">
             {project.stores.map((store) => (
               <StoreBadge key={store.type} store={store} />
             ))}
@@ -100,6 +100,26 @@ const FeaturedProjectCard = ({ project }) => {
 };
 
 const StoreBadge = ({ store }) => {
+  if (store.type === "product-hunt") {
+    return (
+      <a
+        href={store.href}
+        className="inline-flex h-11 max-w-full items-center rounded-[8px] transition hover:-translate-y-0.5 hover:opacity-85"
+        target="_blank"
+        rel="noreferrer"
+        aria-label={store.ariaLabel ?? "View on Product Hunt"}
+      >
+        <img
+          src="/product-hunt-macmote.svg"
+          alt="Find us on Product Hunt"
+          width="205"
+          height="54"
+          className="h-11 w-auto max-w-full object-contain"
+        />
+      </a>
+    );
+  }
+
   if (store.type === "website") {
     return (
       <a
@@ -166,7 +186,7 @@ const StoreBadge = ({ store }) => {
         className={className}
         target="_blank"
         rel="noreferrer"
-        aria-label={`Open ${isApple ? "App Store" : "Google Play"} listing`}
+        aria-label={store.ariaLabel ?? `Open ${isApple ? "App Store" : "Google Play"} listing`}
       >
         {content}
       </a>
@@ -284,14 +304,19 @@ const featuredProjects = [
     logoClass: "bg-white",
     stores: [
       {
-        type: "testflight",
-        href: "https://testflight.apple.com/join/qTbF2mta",
-        ariaLabel: "Join the Macmote beta on TestFlight",
+        type: "app-store",
+        href: "https://apps.apple.com/ph/app/macmote/id6847933222",
+        ariaLabel: "Download Macmote on the App Store",
       },
       {
         type: "macos-host",
         href: "https://download.krzene.site/Macmote.dmg",
         ariaLabel: "Download Macmote Host for macOS",
+      },
+      {
+        type: "product-hunt",
+        href: "https://www.producthunt.com/products/macmote?launch=macmote",
+        ariaLabel: "View Macmote on Product Hunt",
       },
     ],
     featuredIn: ["Swift", "SwiftUI", "ScreenCaptureKit", "VideoToolbox", "Network.framework", "Tailscale"],

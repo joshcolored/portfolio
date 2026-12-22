@@ -1,0 +1,271 @@
+html:has(.macmote-launch[open]) {
+  overflow: hidden;
+}
+
+.macmote-launch {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(30rem, calc(100% - 2rem));
+  max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - max(1rem, env(safe-area-inset-top)) - max(1rem, env(safe-area-inset-bottom)));
+  max-width: none;
+  padding: 0;
+  border: 1px solid var(--gray-200);
+  border-radius: 20px;
+  background: var(--background);
+  color: var(--ink);
+  box-shadow: 0 24px 72px rgb(0 0 0 / 30%);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.macmote-launch[open] {
+  animation: macmote-launch-enter 420ms cubic-bezier(.16, 1, .3, 1) both;
+}
+
+.macmote-launch::backdrop {
+  background: rgb(0 0 0 / 55%);
+  backdrop-filter: blur(5px);
+}
+
+.macmote-launch-inner {
+  display: flex;
+  flex-direction: column;
+}
+
+.macmote-launch-header {
+  padding: 1rem 1.2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-bottom: 1px solid var(--gray-200);
+}
+
+.macmote-launch-close {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex-shrink: 0;
+  border: 1px solid var(--gray-200);
+  border-radius: 10px;
+  color: var(--gray-600);
+}
+.macmote-launch-close:hover {
+  background: var(--gray-100);
+  color: var(--ink);
+}
+
+.macmote-launch-celebration {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--gray-50), var(--background));
+  padding: clamp(1.25rem, 4vw, 2rem) 1rem;
+  border-bottom: 1px solid var(--gray-200);
+}
+
+.macmote-confetti {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: -1;
+  pointer-events: none;
+}
+.macmote-confetti span {
+  position: absolute;
+  left: var(--x);
+  top: -12px;
+  background: var(--piece);
+  width: var(--size);
+  height: calc(var(--size) * 1.65);
+  border-radius: 2px;
+  opacity: 0;
+}
+.macmote-launch[open] .macmote-confetti span {
+  animation: macmote-confetti-fall var(--duration) var(--delay) linear infinite;
+}
+
+.macmote-launch-rank {
+  position: relative;
+  text-align: center;
+}
+.macmote-launch-rank .mono-pill {
+  display: inline-block;
+  background: var(--background);
+}
+.macmote-launch-number {
+  font-family: "Geist Mono", ui-monospace, monospace;
+  font-size: clamp(5rem, 19vw, 7.5rem);
+  font-weight: 750;
+  line-height: 1.02;
+  letter-spacing: -0.11em;
+  margin: .45rem 0;
+  padding-right: .1em;
+  color: #2563eb;
+}
+:root.dark .macmote-launch-number {
+  color: #60a5fa;
+}
+.macmote-launch-number span {
+  font-size: .6em;
+  vertical-align: .15em;
+  margin-right: .06em;
+}
+.macmote-launch-title {
+  font-family: "Geist Mono", ui-monospace, monospace;
+  font-size: clamp(1.1rem, 4.5vw, 1.5rem);
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -.045em;
+}
+
+.macmote-launch-body {
+  padding: 1.25rem clamp(1rem, 4vw, 1.5rem) .9rem;
+  text-align: center;
+}
+.macmote-launch-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .6rem;
+  margin-top: 1.25rem;
+}
+.macmote-launch-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  min-height: 48px;
+  padding: .65rem .6rem;
+  border: 1px solid var(--gray-300);
+  border-radius: 9px;
+  font-size: .8rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.macmote-launch-link svg {
+  flex-shrink: 0;
+}
+.macmote-launch-primary {
+  background: var(--ink);
+  color: var(--background);
+  border-color: var(--ink);
+}
+.macmote-launch-link:hover {
+  opacity: .85;
+  transform: translateY(-1px);
+}
+.macmote-launch-dismiss {
+  color: var(--gray-500);
+  padding: .65rem 1rem;
+  margin-top: .5rem;
+  min-height: 44px;
+  font-size: .8rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.macmote-launch :focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 3px;
+}
+@media (max-width: 600px) {
+  .macmote-launch {
+    width: min(27rem, calc(100% - 1.5rem));
+    max-height: calc(100dvh - max(.75rem, env(safe-area-inset-top)) - max(.75rem, env(safe-area-inset-bottom)));
+    border-radius: 18px;
+  }
+  .macmote-launch-header {
+    padding: .75rem .85rem;
+    gap: .5rem;
+  }
+  .macmote-launch-header img {
+    width: 2.4rem;
+    height: 2.4rem;
+  }
+  .macmote-launch-header .micro-label {
+    font-size: .61rem;
+    line-height: 1.4;
+    letter-spacing: .055em;
+  }
+  .macmote-launch-celebration {
+    padding: 1.1rem .75rem;
+  }
+  .macmote-launch-number {
+    font-size: clamp(4.1rem, 17vw, 5.5rem);
+    margin: .35rem 0;
+  }
+  .macmote-launch-title {
+    font-size: clamp(1rem, 4.5vw, 1.35rem);
+    letter-spacing: -.05em;
+  }
+  .macmote-launch-rank > .micro-label {
+    margin-top: .35rem;
+  }
+  .macmote-launch-body {
+    padding: 1rem .85rem .55rem;
+  }
+  .macmote-launch-body > p:first-child {
+    font-size: 1rem;
+    line-height: 1.3;
+  }
+  #macmote-launch-description {
+    font-size: .84rem;
+    line-height: 1.5;
+  }
+  .macmote-launch-actions {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: .5rem;
+    margin-top: .85rem;
+  }
+  .macmote-launch-link {
+    min-height: 46px;
+    padding: .55rem .4rem;
+    font-size: .75rem;
+    gap: .4rem;
+  }
+  .macmote-launch-dismiss {
+    margin-top: .25rem;
+  }
+}
+@media (max-width: 360px) {
+  .macmote-launch-header {
+    padding-inline: .65rem;
+  }
+  .macmote-launch-body {
+    padding-inline: .7rem;
+  }
+  .macmote-launch-link:not(.macmote-launch-primary) svg:last-child {
+    display: none;
+  }
+}
+@media (max-height: 600px) {
+  .macmote-launch-header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--background);
+  }
+  .macmote-launch-celebration {
+    padding-block: .8rem;
+  }
+  .macmote-launch-number {
+    font-size: clamp(3.7rem, 16vw, 5rem);
+  }
+}
+
+@keyframes macmote-launch-enter {
+  from { opacity: 0; transform: translateY(12px) scale(.975); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes macmote-confetti-fall {
+  0% { opacity: 0; transform: translate3d(0, 0, 0) rotate(0); }
+  12% { opacity: .72; }
+  80% { opacity: .5; }
+  100% { opacity: 0; transform: translate3d(var(--drift), 320px, 0) rotate(var(--turn)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .macmote-launch[open] { animation: none; }
+  .macmote-confetti { display: none; }
+}

@@ -1,31 +1,53 @@
+import { lazy, Suspense } from "react";
+import PropTypes from "prop-types";
 import { FaFacebookF, FaGithub } from "react-icons/fa";
 import { FiCode, FiMail, FiMonitor, FiSmartphone } from "react-icons/fi";
 import { SiGooglegemini, SiOpenai } from "react-icons/si";
 import profileImage from "../assets/profile.png";
 import CursorTour from "./CursorTour";
+import PhotoViewer from "./PhotoViewer";
 
-const AboutContent = () => {
+const PixelHop = lazy(() => import("./pixel-hop/PixelHop"));
+
+const AboutContent = ({ deferAutoTour = false, avatar, playNotes }) => {
   return (
     <>
-      <div className="entrance">
-        <p className="micro-label mb-5">About</p>
-        <h1 className="pixel-title text-balance text-[clamp(2.5rem,5.5vw,3.75rem)]">
-          Joshua Grijaldo
-        </h1>
-        <p className="mt-6 max-w-xl text-pretty text-lg/loose text-[var(--gray-600)] md:text-xl/loose">
-          I&apos;m a <strong className="about-pill"><FiCode aria-hidden="true" />software developer</strong>.
-          I build modern{" "}
-          <strong className="about-pill"><FiMonitor aria-hidden="true" />web</strong>{" & "}
-          <strong className="about-pill"><FiSmartphone aria-hidden="true" />mobile apps</strong>,
-          and these days I&apos;m focused on{" "}
-          <strong className="about-pill">
-            <SiOpenai title="OpenAI" aria-hidden="true" />
-            <SiGooglegemini title="Google Gemini" aria-hidden="true" />
-            generative AI<span className="sr-only"> with OpenAI and Google Gemini</span>
-          </strong>.
+      <div className="about-copy entrance">
+        <div className="about-heading">
+          <PhotoViewer
+            className="about-portrait"
+            src={profileImage}
+            width={1018}
+            height={933}
+            title="Joshua C. Grijaldo"
+            alt="Joshua C. Grijaldo in a black suit and bow tie"
+            label="Enlarge Joshua Grijaldo’s photo"
+          />
+          <div>
+            <p className="micro-label">About</p>
+            <h1 className="pixel-title">Joshua Grijaldo</h1>
+          </div>
+        </div>
+        <p className="about-intro">
+          <span>
+            I&apos;m a <strong className="about-pill"><FiCode aria-hidden="true" />software developer</strong>.
+          </span>{" "}
+          <span>
+            I build <span className="about-modern">modern </span>
+            <strong className="about-pill"><FiMonitor aria-hidden="true" />web</strong>{" & "}
+            <strong className="about-pill"><FiSmartphone aria-hidden="true" />mobile apps</strong>
+          </span>{" "}
+          <span>
+            with a focus on{" "}
+            <strong className="about-pill">
+              <SiOpenai title="OpenAI" aria-hidden="true" />
+              <SiGooglegemini title="Google Gemini" aria-hidden="true" />
+              generative AI<span className="sr-only"> with OpenAI and Google Gemini</span>
+            </strong>.
+          </span>
         </p>
 
-        <div className="mt-8 flex flex-wrap gap-3 font-['Geist_Mono',ui-monospace,monospace] text-xs uppercase tracking-[0.1em]">
+        <div className="about-actions">
           <a
             href="#projects"
             className="rounded-md bg-[var(--ink)] px-4 py-2 text-[var(--background)] transition hover:opacity-80"
@@ -39,10 +61,10 @@ const AboutContent = () => {
           >
             Resume
           </a>
-          <CursorTour />
+          <CursorTour deferAutoStart={deferAutoTour} />
         </div>
 
-        <div className="mt-6 flex flex-wrap gap-x-5 gap-y-3 font-['Geist_Mono',ui-monospace,monospace] text-xs text-[var(--gray-500)]">
+        <div className="mt-[1.125rem] flex flex-wrap gap-x-5 gap-y-3 font-['Geist_Mono',ui-monospace,monospace] text-xs text-[var(--gray-500)] sm:mt-6">
           <a className="inline-flex items-center gap-2 underline" href="https://github.com/joshcolored" data-tour-link="github">
             <FaGithub aria-hidden="true" />
             GitHub
@@ -58,16 +80,17 @@ const AboutContent = () => {
         </div>
       </div>
 
-      <div className="profile-frame entrance rounded-2xl" style={{ animationDelay: "120ms" }}>
-        <img
-          src={profileImage}
-          alt="Joshua C. Grijaldo"
-          className="h-full w-full object-cover grayscale"
-        />
-        <div className="profile-halftone" />
-      </div>
+      <Suspense fallback={<div className="aspect-square w-full max-w-[31rem] justify-self-center rounded-2xl bg-[var(--gray-50)]" />}>
+        <PixelHop avatar={avatar} playNotes={playNotes} />
+      </Suspense>
     </>
   );
+};
+
+AboutContent.propTypes = {
+  deferAutoTour: PropTypes.bool,
+  avatar: PropTypes.string.isRequired,
+  playNotes: PropTypes.func.isRequired,
 };
 
 export default AboutContent;

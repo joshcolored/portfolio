@@ -1,3 +1,4 @@
+import PropTypes from "prop-types";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { animate, motion, useReducedMotion } from "framer-motion";
@@ -33,7 +34,7 @@ const guidePoint = (target) => {
   return { x, y, width, offset: left - x, verticalOffset, above };
 };
 
-const CursorTour = () => {
+const CursorTour = ({ deferAutoStart = false }) => {
   const reduceMotion = useReducedMotion();
   const launchRef = useRef(null);
   const controlRef = useRef(null);
@@ -61,10 +62,10 @@ const CursorTour = () => {
 
   useEffect(() => {
     const { hash } = window.location;
-    if ((!hash || hash === "#home") && !hasStarted.current && launchRef.current) {
+    if (!deferAutoStart && (!hash || hash === "#home") && !hasStarted.current && launchRef.current) {
       startTour(launchRef.current);
     }
-  }, []);
+  }, [deferAutoStart]);
 
   const endTour = (completed = false) => {
     const target = targetRef.current;
@@ -92,8 +93,11 @@ const CursorTour = () => {
 
       if (target.closest("a[href], button, input, select, textarea, summary")) stop();
     };
+    const stopOnFocus = (event) => {
+      if (event.target instanceof Element && event.target.closest(".pixel-hop, .photo-viewer")) stop();
+    };
     const stopOnKeyboard = (event) => {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || document.querySelector(".macmote-launch[open]")) return;
 
       const dock = event.target instanceof Element && event.target.closest(".portfolio-dock");
       if (!dock?.querySelector(".dock-panel:not([hidden])")) event.preventDefault();
@@ -101,12 +105,14 @@ const CursorTour = () => {
     };
 
     document.addEventListener("pointerdown", stopOnPointer);
+    document.addEventListener("focusin", stopOnFocus);
     document.addEventListener("keydown", stopOnKeyboard, true);
     window.addEventListener("wheel", stop, { passive: true });
     window.addEventListener("touchmove", stop, { passive: true });
 
     return () => {
       document.removeEventListener("pointerdown", stopOnPointer);
+      document.removeEventListener("focusin", stopOnFocus);
       document.removeEventListener("keydown", stopOnKeyboard, true);
       window.removeEventListener("wheel", stop);
       window.removeEventListener("touchmove", stop);
@@ -239,5 +245,7 @@ const CursorTour = () => {
     </>
   );
 };
+
+CursorTour.propTypes = { deferAutoStart: PropTypes.bool };
 
 export default CursorTour;
