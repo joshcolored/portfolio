@@ -1,6 +1,7 @@
 import { FiArrowLeft, FiArrowUpRight } from "react-icons/fi";
 import appBuildersLogo from "../assets/app-builders-ph-logo.png";
 import peaceLogo from "../assets/yes-for-peace-logo.png";
+import productHuntLogo from "../assets/product-hunt-logo.svg";
 
 const affiliations = [
   {
@@ -20,6 +21,14 @@ const affiliations = [
     href: "https://www.appbuildersph.com/makers/joshcolored",
     linkLabel: "Maker profile",
   },
+  {
+    name: "Product Hunt",
+    logo: productHuntLogo,
+    role: "Maker",
+    description: "A community for discovering and launching new products. I launched Macmote on Product Hunt as its maker.",
+    href: "https://www.producthunt.com/@krzene",
+    linkLabel: "Maker profile",
+  },
 ];
 
 export const AffiliationsSummary = () => (
@@ -31,7 +40,7 @@ export const AffiliationsSummary = () => (
           All affiliations <FiArrowUpRight aria-hidden="true" />
         </a>
       </div>
-      <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+      <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {affiliations.map(({ name, logo, logoStyle, role, href }) => (
           <li key={name}>
             <a className="affiliation-preview" href={href}>
