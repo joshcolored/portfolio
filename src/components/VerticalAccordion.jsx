@@ -1,5 +1,5 @@
 import PropTypes from "prop-types";
-import { FaApple, FaGooglePlay } from "react-icons/fa";
+import { FaApple, FaGooglePlay, FaWindows } from "react-icons/fa";
 import { FiArrowUpRight, FiGlobe } from "react-icons/fi";
 
 const VerticalAccordion = () => {
@@ -137,8 +137,10 @@ const StoreBadge = ({ store }) => {
     );
   }
 
-  if (store.type === "testflight" || store.type === "macos-host") {
+  if (store.type === "testflight" || store.type === "macos-host" || store.type === "windows-host") {
     const isMacHost = store.type === "macos-host";
+    const isWindowsHost = store.type === "windows-host";
+    const Icon = isWindowsHost ? FaWindows : FaApple;
     return (
       <a
         href={store.href}
@@ -147,13 +149,13 @@ const StoreBadge = ({ store }) => {
         rel="noreferrer"
         aria-label={store.ariaLabel ?? "Join the beta on TestFlight"}
       >
-        <FaApple className="text-lg" aria-hidden="true" />
+        <Icon className="text-lg" aria-hidden="true" />
         <span className="leading-none">
           <span className="block font-['Geist_Mono',ui-monospace,monospace] text-[0.48rem] uppercase tracking-[0.08em] opacity-75">
-            {isMacHost ? "Download for Mac" : "Join the beta"}
+            {isWindowsHost ? "Download for Windows" : isMacHost ? "Download for Mac" : "Join the beta"}
           </span>
           <span className="block text-xs font-semibold">
-            {isMacHost ? "macOS Host" : "TestFlight"}
+            {isWindowsHost ? "Windows Host (EXE)" : isMacHost ? "macOS Host" : "TestFlight"}
           </span>
         </span>
       </a>
@@ -299,7 +301,7 @@ const featuredProjects = [
     title: "Macmote",
     eyebrow: "Remote desktop",
     description:
-      "Macmote lets you see and control your Mac from an iPhone or iPad. Pair over local Wi-Fi with a QR code, or connect from away using Tailscale.",
+      "Control your desktop from an iPhone or iPad over local Wi-Fi or Tailscale. Version 1.1 adds Windows 11 (x64) support alongside macOS. The direct Windows Host installer requires Macmote 1.1.0 on iPhone or iPad; Microsoft Store certification is pending.",
     logo: "/macmote-mark.png",
     logoClass: "bg-white",
     stores: [
@@ -312,6 +314,11 @@ const featuredProjects = [
         type: "macos-host",
         href: "https://download.krzene.site/Macmote.dmg",
         ariaLabel: "Download Macmote Host for macOS",
+      },
+      {
+        type: "windows-host",
+        href: "https://download.krzene.site/Macmote-Setup.exe",
+        ariaLabel: "Download Macmote Host for Windows 11 (EXE)",
       },
       {
         type: "product-hunt",

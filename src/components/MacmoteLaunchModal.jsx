@@ -1,11 +1,12 @@
 import { useLayoutEffect, useRef } from "react";
 import PropTypes from "prop-types";
-import { FaApple } from "react-icons/fa";
+import { FaApple, FaWindows } from "react-icons/fa";
 import { FiArrowUpRight, FiGlobe, FiX } from "react-icons/fi";
 import "./macmote-launch.css";
 
 const APP_STORE = "https://apps.apple.com/ph/app/macmote/id6847933222";
 const WEBSITE = "https://macmote.krzene.site";
+const WINDOWS_HOST = "https://download.krzene.site/Macmote-Setup.exe";
 const colors = ["#2563eb", "#60a5fa", "#f5b942", "#94a3b8"];
 
 const confetti = Array.from({ length: 28 }, (_, i) => ({
@@ -84,9 +85,9 @@ const MacmoteLaunchModal = ({ onVisibilityChange }) => {
         </div>
 
         <div className="macmote-launch-body">
-          <p className="font-['Geist_Mono',ui-monospace,monospace] text-lg font-semibold tracking-tight">Your Mac. Within reach.</p>
+          <p className="font-['Geist_Mono',ui-monospace,monospace] text-lg font-semibold tracking-tight">Your desktop. Within reach.</p>
           <p id="macmote-launch-description" className="mt-2 text-sm leading-6 text-[var(--gray-500)]">
-            Macmote reached #17 just one day after launch. Control your Mac from your iPhone or iPad, wherever your day takes you. Thank you to everyone supporting the launch!
+            Macmote reached #17 just one day after launch. Version 1.1 adds Windows 11 (x64) support. Get the direct Windows Host installer while Microsoft Store certification is pending. Requires Macmote 1.1.0 on iPhone or iPad.
           </p>
           <div className="macmote-launch-actions">
             <a href={APP_STORE} target="_blank" rel="noreferrer" className="macmote-launch-link macmote-launch-primary" aria-label="Download Macmote on the App Store">
@@ -100,6 +101,10 @@ const MacmoteLaunchModal = ({ onVisibilityChange }) => {
               <FiGlobe aria-hidden="true" />
               Visit website
               <FiArrowUpRight aria-hidden="true" />
+            </a>
+            <a href={WINDOWS_HOST} target="_blank" rel="noreferrer" className="macmote-launch-link col-span-2" aria-label="Download Macmote Host for Windows 11 (EXE)">
+              <FaWindows className="text-lg" aria-hidden="true" />
+              Download Windows Host (EXE)
             </a>
           </div>
           <button type="button" className="macmote-launch-dismiss" onClick={dismiss}>Dismiss</button>
